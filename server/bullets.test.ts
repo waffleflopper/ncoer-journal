@@ -95,7 +95,10 @@ it('explains a refusal, an unusable answer, a bad key and a busy service', async
 	reply = message('{"comments": [', 'max_tokens');
 	expect((await result())[0]).toBe(502);
 	reply = failure(401, 'authentication_error');
-	expect(await result()).toEqual([503, 'AI writing isn’t set up on the server yet. You can still write bullets yourself.']);
+	expect(await result()).toEqual([
+		503,
+		'AI writing isn’t set up on the server yet. You can still write bullets yourself.'
+	]);
 	reply = failure(429, 'rate_limit_error');
 	expect((await result())[0]).toBe(429);
 	reply = failure(500, 'api_error');
