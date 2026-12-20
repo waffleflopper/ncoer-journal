@@ -1,0 +1,231 @@
+/* Colors and type come from TroopToTask's src/app.css so the two products read as one family. */
+:root {
+	color-scheme: light;
+	--bg: oklch(98.5% 0.001 106.4);
+	--raised: #fff;
+	--ink: oklch(14.7% 0.004 49);
+	--soft: oklch(44.4% 0.011 73.6);
+	--line: oklch(90% 0.004 49);
+	--fill: oklch(95.5% 0.002 106);
+	--edge: oklch(62% 0.01 60);
+	--amber: oklch(76.9% 0.188 70);
+	--amber-ink: oklch(46% 0.13 55);
+	--amber-wash: oklch(95.5% 0.045 80);
+	--red: oklch(48% 0.19 27);
+	--top: oklch(14.7% 0.004 49);
+	--on-top: oklch(95.2% 0.006 95);
+	--on-top-soft: oklch(74% 0.01 73);
+	--top-fill: oklch(27% 0.006 49);
+	--head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+	--body: 'Source Serif 4', Georgia, serif;
+	/* Capacitor sets the first value on Android, where env() can read 0. */
+	--safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+	--safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--bg: oklch(17.5% 0.005 49);
+		--raised: oklch(23% 0.006 56);
+		--ink: oklch(96% 0.003 106);
+		--soft: oklch(74% 0.01 56);
+		--line: oklch(30% 0.007 45);
+		--fill: oklch(26.8% 0.007 34);
+		--edge: oklch(58% 0.01 60);
+		--amber-ink: oklch(80% 0.16 72);
+		--amber-wash: oklch(28% 0.045 70);
+		--red: oklch(76% 0.13 22);
+		--top: oklch(12% 0.004 49);
+	}
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: oklch(17.5% 0.005 49);
+	--raised: oklch(23% 0.006 56);
+	--ink: oklch(96% 0.003 106);
+	--soft: oklch(74% 0.01 56);
+	--line: oklch(30% 0.007 45);
+	--fill: oklch(26.8% 0.007 34);
+	--edge: oklch(58% 0.01 60);
+	--amber-ink: oklch(80% 0.16 72);
+	--amber-wash: oklch(28% 0.045 70);
+	--red: oklch(76% 0.13 22);
+	--top: oklch(12% 0.004 49);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+html {
+	background: var(--bg);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font: 400 17px/1.45 var(--body);
+	overflow-x: clip;
+	-webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+	margin: 0;
+	padding: 0;
+}
+ul,
+ol {
+	list-style: none;
+}
+h1,
+h2,
+h3 {
+	font-family: var(--head);
+	font-weight: 700;
+	line-height: 1.1;
+	text-wrap: balance;
+}
+p,
+li {
+	overflow-wrap: anywhere;
+}
+button,
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+button {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	touch-action: manipulation;
+	text-align: start;
+}
+:focus-visible {
+	outline: 3px solid var(--amber);
+	outline-offset: 2px;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 0 18px;
+	border-radius: 10px;
+	font: 600 19px/1.1 var(--head);
+	text-align: center;
+	border: 1px solid var(--edge);
+}
+.btn.main {
+	background: var(--amber);
+	border-color: transparent;
+	color: oklch(14.7% 0.004 49);
+}
+.btn.wide {
+	width: 100%;
+}
+.btn:active {
+	transform: scale(0.985);
+}
+.btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	font: 600 17px/1.2 var(--head);
+	color: var(--amber-ink);
+}
+.link.danger {
+	color: var(--red);
+}
+.icon-btn {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	flex: none;
+}
+.small {
+	font-size: 15px;
+	color: var(--soft);
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+}
+.field > label,
+.field > .label {
+	font: 600 18px/1.2 var(--head);
+}
+.field textarea,
+.field input,
+.field select {
+	width: 100%;
+	min-height: 48px;
+	padding: 11px 12px;
+	border: 1px solid var(--edge);
+	border-radius: 10px;
+	background: var(--raised);
+	-webkit-appearance: none;
+	appearance: none;
+}
+.field textarea {
+	min-height: 84px;
+	max-height: 40dvh;
+	resize: none;
+	field-sizing: content;
+}
+.field ::placeholder {
+	color: var(--soft);
+	opacity: 1;
+}
+.two {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.chip {
+	min-height: 44px;
+	padding: 0 14px;
+	border-radius: 22px;
+	border: 1px solid var(--edge);
+	font: 600 17px/1.1 var(--head);
+}
+.chip[aria-pressed='true'] {
+	background: var(--ink);
+	border-color: var(--ink);
+	color: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
