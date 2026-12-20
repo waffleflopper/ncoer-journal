@@ -58,12 +58,15 @@ export async function copy(text: string) {
 	await Clipboard.write({ string: text });
 }
 
-export async function shareText(title: string, text: string) {
+/** True when something was picked in the share sheet. */
+export async function shareText(title: string, text: string): Promise<boolean> {
 	try {
 		await Share.share({ title, text });
+		return true;
 	} catch (error) {
 		// Closing the share sheet without picking anything is reported as an error.
 		if (!/cancel/i.test(String(error))) throw error;
+		return false;
 	}
 }
 

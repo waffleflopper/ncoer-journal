@@ -7,7 +7,7 @@ export type OpenSheet =
 	| { kind: 'edit'; id: string }
 	| { kind: 'complete'; id: string }
 	| { kind: 'bullet'; id: string }
-	| { kind: 'copy' }
+	| { kind: 'share' }
 	| { kind: 'settings' }
 	| { kind: 'next-period' };
 

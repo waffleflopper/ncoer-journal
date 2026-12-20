@@ -4,11 +4,17 @@ import {
 	byDue,
 	byNewest,
 	merge,
+	nobody,
+	notesOf,
 	parseJournal,
+	stageOf,
 	stamped,
+	type Draft,
 	type Entry,
 	type Journal,
 	type Period,
+	type Person,
+	type Recipient,
 	type Reminder
 } from './journal';
 import type { BlockId, ComponentId, FormId } from './ncoer';
@@ -53,6 +59,9 @@ class Store {
 	private entries = $derived((this.data?.entries ?? []).filter((e) => !e.deletedAt && e.periodId === this.period.id));
 	todos = $derived(this.entries.filter(({ status }) => status === 'todo').sort(byDue));
 	done = $derived(this.entries.filter(({ status }) => status === 'done').sort(byNewest));
+	toWrite = $derived(this.done.filter((entry) => ['unwritten', 'changed'].includes(stageOf(entry))));
+	toCheck = $derived(this.done.filter((entry) => stageOf(entry) === 'draft'));
+	ready = $derived(this.done.filter((entry) => stageOf(entry) === 'ready'));
 
 	async open() {
 		try {
@@ -75,9 +84,16 @@ class Store {
 	}
 
 	start(fields: PeriodFields) {
-		const period: Period = { ...stamped(), ...fields, counseled: {} };
+		const period: Period = {
+			...stamped(),
+			...fields,
+			counseled: {},
+			rater: nobody(),
+			senior: nobody(),
+			shares: []
+		};
 		this.data = {
-			version: 1,
+			version: 2,
 			periods: [period],
 			entries: [],
 			activePeriodId: period.id,
@@ -109,8 +125,18 @@ class Store {
 		return this.add({ status: 'todo', what: '', impact: '', date: null, ...fields });
 	}
 
-	private add(fields: Omit<Entry, keyof ReturnType<typeof stamped> | 'periodId' | 'starred' | 'bullet'>): string {
-		const entry: Entry = { ...stamped(), periodId: this.period.id, starred: false, bullet: null, ...fields };
+	private add(
+		fields: Omit<Entry, keyof ReturnType<typeof stamped> | 'periodId' | 'starred' | 'draft' | 'bullet' | 'bulletFrom'>
+	): string {
+		const entry: Entry = {
+			...stamped(),
+			periodId: this.period.id,
+			starred: false,
+			draft: null,
+			bullet: null,
+			bulletFrom: null,
+			...fields
+		};
 		this.journal.entries.push(entry);
 		this.save();
 		return entry.id;
@@ -121,8 +147,24 @@ class Store {
 	}
 
 	change(id: string, fields: Partial<Omit<Entry, 'id' | 'createdAt' | 'updatedAt'>>) {
-		Object.assign(this.entry(id), fields, { updatedAt: new Date().toISOString() });
+		const entry = this.entry(id);
+		const before = notesOf(entry);
+		Object.assign(entry, fields, { updatedAt: new Date().toISOString() });
+		// A suggestion written from the old notes may now say something untrue.
+		if (notesOf(entry) !== before) entry.draft = null;
 		this.save();
+	}
+
+	find = (id: string) => this.data?.entries.find((entry) => entry.id === id && !entry.deletedAt);
+
+	/** Keeps an AI suggestion, unless the entry was edited or deleted while the AI was writing. */
+	receive(id: string, draft: Draft) {
+		const entry = this.find(id);
+		if (entry && notesOf(entry) === draft.from) this.change(id, { draft });
+	}
+
+	useBullet(id: string, bullet: string, block: BlockId) {
+		this.change(id, { bullet, block, bulletFrom: notesOf(this.entry(id)), draft: null });
 	}
 
 	complete(id: string, fields: Finished) {
@@ -142,7 +184,7 @@ class Store {
 		this.change(id, { deletedAt: null });
 	}
 
-	changePeriod(fields: Partial<PeriodFields> & { counseled?: Record<string, string> }) {
+	changePeriod(fields: Partial<Omit<Period, 'id' | 'createdAt' | 'updatedAt'>>) {
 		Object.assign(this.period, fields, { updatedAt: new Date().toISOString() });
 		this.save();
 	}
@@ -152,6 +194,14 @@ class Store {
 		if (day) counseled[key] = day;
 		else delete counseled[key];
 		this.changePeriod({ counseled });
+	}
+
+	setPerson(role: Recipient, person: Person) {
+		this.changePeriod({ [role]: person });
+	}
+
+	recordShare(to: Recipient[], entryIds: string[]) {
+		this.changePeriod({ shares: [...this.period.shares, { at: new Date().toISOString(), to, entryIds }] });
 	}
 
 	switchPeriod(id: string) {
@@ -165,7 +215,8 @@ class Store {
 	}
 
 	startNextPeriod(fields: PeriodFields, bringTodos: boolean) {
-		const period: Period = { ...stamped(), ...fields, counseled: {} };
+		const { rater, senior } = $state.snapshot(this.period);
+		const period: Period = { ...stamped(), ...fields, counseled: {}, rater, senior, shares: [] };
 		const open = this.todos;
 		this.journal.periods.push(period);
 		if (bringTodos) for (const { id } of open) this.change(id, { periodId: period.id });

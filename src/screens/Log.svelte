@@ -4,11 +4,18 @@
 	import { flip } from 'svelte/animate';
 	import { slide } from 'svelte/transition';
 	import { daysBetween, dueLabel, formatDay, formatLong } from '../lib/dates';
-	import type { Entry } from '../lib/journal';
+	import { stageOf, type Entry } from '../lib/journal';
 	import { accomplishmentsSince, blockName, counselingDue } from '../lib/ncoer';
 	import { store } from '../lib/store.svelte';
 	import { motion, ui } from '../lib/ui.svelte';
 	import Ruler from '../parts/Ruler.svelte';
+
+	const STATUS = {
+		unwritten: 'No bullet yet',
+		draft: 'Bullet to check',
+		changed: 'Bullet out of date',
+		ready: 'Bullet ready'
+	};
 
 	let words = $state('');
 	let onlyMissing = $state(false);
@@ -75,11 +82,11 @@
 	{#if ended}
 		<section class="notice">
 			<h2>This rating period is over</h2>
-			<p>Copy your bullets for your rater, then start the next one.</p>
+			<p>Share your bullets with your rater, then start the next one.</p>
 			<div class="actions">
-				<button type="button" class="btn main" onclick={() => ui.open({ kind: 'next-period' })}
-					>Start the next period</button
-				>
+				<button type="button" class="btn main" onclick={() => ui.open({ kind: 'next-period' })}>
+					Start the next period
+				</button>
 			</div>
 		</section>
 	{:else if session}
@@ -91,8 +98,9 @@
 						type="button"
 						class="link"
 						onclick={() => ui.copy(accomplishmentsSince(store.done, lastCounseled), 'Talking points copied')}
-						>Copy what I’ve done since {lastCounseled === store.period.start ? 'the start' : 'the last one'}</button
 					>
+						Copy what I’ve done since {lastCounseled === store.period.start ? 'the start' : 'the last one'}
+					</button>
 				{/if}
 				<button type="button" class="link" onclick={() => markCounseled(session.key, session.name)}>Mark done</button>
 			</div>
@@ -106,9 +114,9 @@
 				<input id="search" type="search" bind:value={words} placeholder="Search" aria-label="Search your journal" />
 			</div>
 			{#if missing}
-				<button type="button" class="chip" aria-pressed={onlyMissing} onclick={() => (onlyMissing = !onlyMissing)}
-					>Needs impact ({missing})</button
-				>
+				<button type="button" class="chip" aria-pressed={onlyMissing} onclick={() => (onlyMissing = !onlyMissing)}>
+					Needs impact ({missing})
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -131,8 +139,9 @@
 							<span>{entry.plan}</span>
 							{#if entry.due || entry.block}
 								<small>
-									{#if entry.due}<b class={{ late: entry.due < store.today }}>{dueLabel(entry.due, store.today)}</b
-										>{/if}
+									{#if entry.due}<b class={{ late: entry.due < store.today }}>
+											{dueLabel(entry.due, store.today)}
+										</b>{/if}
 									{#if entry.block}<span>{blockName(entry.block)}</span>{/if}
 								</small>
 							{/if}
@@ -157,9 +166,12 @@
 						</time>
 						<button type="button" class="text" onclick={() => ui.open({ kind: 'edit', id: entry.id })}>
 							<span class="what">{entry.what}</span>
-							{#if entry.impact}<span class="impact">{entry.impact}</span>{:else}<span class="add">Add the impact</span
-								>{/if}
-							<small><span>{entry.block ? blockName(entry.block) : 'Not sorted yet'}</span></small>
+							{#if entry.impact}<span class="impact">{entry.impact}</span>{:else}<span class="add">
+									Add the impact
+								</span>{/if}
+							<small>
+								<span>{STATUS[stageOf(entry)]}</span>{#if entry.block}<span>{blockName(entry.block)}</span>{/if}
+							</small>
 						</button>
 					</li>
 				{/each}
@@ -171,12 +183,12 @@
 		<section class="empty">
 			<h2>Start with last week</h2>
 			<p>What’s one thing you got done? Log it while you still remember the numbers.</p>
-			<button type="button" class="btn main" onclick={() => ui.open({ kind: 'add', mode: 'done', block: null })}
-				>Log something I did</button
-			>
-			<button type="button" class="btn" onclick={() => ui.open({ kind: 'add', mode: 'todo', block: null })}
-				>Add a to-do</button
-			>
+			<button type="button" class="btn main" onclick={() => ui.open({ kind: 'add', mode: 'done', block: null })}>
+				Log something I did
+			</button>
+			<button type="button" class="btn" onclick={() => ui.open({ kind: 'add', mode: 'todo', block: null })}>
+				Add a to-do
+			</button>
 		</section>
 	{:else if !done.length && !todos.length}
 		<p class="none">Nothing matches “{words.trim()}”.</p>

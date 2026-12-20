@@ -1,0 +1,5 @@
+dist/
+dist-preview/
+android/
+ios/
+package-lock.json

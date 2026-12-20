@@ -1,32 +1,35 @@
 <script lang="ts">
-	import Copy from '@lucide/svelte/icons/copy';
+	import Share from '@lucide/svelte/icons/share';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Star from '@lucide/svelte/icons/star';
-	import { BLOCKS, bulletFor, bulletTips, type BlockId } from '../lib/ncoer';
+	import { stageOf } from '../lib/journal';
+	import { BLOCKS, type BlockId } from '../lib/ncoer';
 	import { store } from '../lib/store.svelte';
 	import { ui } from '../lib/ui.svelte';
+	import { writing } from '../lib/writing.svelte';
 
-	const form = $derived(store.period.form);
+	const count = (n: number, one = 'bullet', many = 'bullets') => `${n} ${n === 1 ? one : many}`;
+
+	const written = $derived(
+		store.done
+			.filter((entry) => stageOf(entry) !== 'unwritten')
+			.map((entry) => ({
+				entry,
+				stage: stageOf(entry),
+				text: entry.draft?.text ?? entry.bullet,
+				block: entry.draft?.block ?? entry.block
+			}))
+			.sort((a, b) => Number(b.entry.starred) - Number(a.entry.starred))
+	);
 	const sections = $derived(
-		[
-			...BLOCKS,
-			{ id: null, name: 'Not sorted yet', hint: 'Pick a block for these so they land in the right place' }
-		].map((block) => ({
-			...block,
-			entries: store.done
-				.filter((entry) => entry.block === block.id)
-				.sort((a, b) => Number(b.starred) - Number(a.starred))
-				.map((entry) => {
-					const text = bulletFor(entry, form);
-					return { entry, text, tip: bulletTips(text, entry, form)[0] };
-				})
-		}))
+		BLOCKS.map((block) => ({ ...block, bullets: written.filter((bullet) => bullet.block === block.id) }))
 	);
-	const empty = $derived(sections.filter(({ id, entries }) => id && !entries.length).length);
+	const unwritten = $derived(store.done.filter((entry) => stageOf(entry) === 'unwritten'));
+	const empty = $derived(sections.filter(({ bullets }) => !bullets.length).length);
 	const heading = $derived(
-		!store.done.length ? 'No bullets yet' : empty ? `${empty} of 6 blocks still empty` : 'Every block has a bullet'
+		!written.length ? 'No bullets yet' : empty ? `${empty} of 6 blocks still empty` : 'Every block has a bullet'
 	);
-
-	const anchor = (id: BlockId | null) => `block-${id ?? 'none'}`;
+	const anchor = (id: BlockId) => `block-${id}`;
 </script>
 
 <header>
@@ -35,20 +38,22 @@
 		<button
 			type="button"
 			class="icon-btn"
-			aria-label="Copy bullets"
-			disabled={!store.done.length}
-			onclick={() => ui.open({ kind: 'copy' })}><Copy size={24} /></button
+			aria-label="Share bullets"
+			disabled={!store.ready.length}
+			onclick={() => ui.open({ kind: 'share' })}
 		>
+			<Share size={24} />
+		</button>
 	</div>
 	<ul>
-		{#each sections.filter(({ id }) => id) as { id, name, entries } (id)}
+		{#each sections as { id, name, bullets } (id)}
 			<li>
 				<button
 					type="button"
-					class={{ none: !entries.length }}
+					class={{ none: !bullets.length }}
 					onclick={() => document.getElementById(anchor(id))?.scrollIntoView({ behavior: 'smooth' })}
 				>
-					<b>{entries.length}</b>{name}
+					<b>{bullets.length}</b>{name}
 				</button>
 			</li>
 		{/each}
@@ -56,16 +61,71 @@
 </header>
 
 <main>
-	{#each sections as { id, name, hint, entries } (id)}
-		{#if id || entries.length}
+	{#if writing.left}
+		<section class="notice">
+			<h2 role="status">Writing {count(writing.left)}</h2>
+			<p>This can take a minute. You can keep using the app.</p>
+			<button type="button" class="link" onclick={writing.cancel}>Stop</button>
+		</section>
+	{:else if store.toCheck.length}
+		<section class="notice">
+			<h2>{count(store.toCheck.length)} to check</h2>
+			<p>Make sure each one is true before your rater sees it.</p>
+			<button type="button" class="btn main wide" onclick={() => ui.open({ kind: 'bullet', id: store.toCheck[0]!.id })}>
+				Check {store.toCheck.length === 1 ? 'it' : 'them'}
+			</button>
+		</section>
+	{/if}
+	{#if writing.problem && !ui.sheet}<p class="problem" role="alert">{writing.problem}</p>{/if}
+
+	{#if !store.done.length}
+		<section class="start">
+			<h2>Log something first</h2>
+			<p>Write what you did in plain words. Then come back here and AI will turn it into a bullet.</p>
+			<button type="button" class="btn main" onclick={() => ui.open({ kind: 'add', mode: 'done', block: null })}>
+				Log something I did
+			</button>
+		</section>
+	{/if}
+
+	{#if store.toWrite.length && !writing.left}
+		<section class="write">
+			<button
+				type="button"
+				class={['btn wide', { main: !store.toCheck.length }]}
+				onclick={() => void writing.run(store.toWrite.map(({ id }) => id))}
+			>
+				<Sparkles size={20} aria-hidden="true" />Write {count(store.toWrite.length)}
+			</button>
+			<p class="small">
+				Sends what you wrote in {count(store.toWrite.length, 'entry', 'entries')} to Claude, an AI service.
+			</p>
+		</section>
+	{/if}
+
+	{#if unwritten.length}
+		<section>
+			<h2>Not written yet</h2>
+			{#each unwritten as entry (entry.id)}
+				<button type="button" class="text row" onclick={() => ui.open({ kind: 'bullet', id: entry.id })}>
+					<span>{entry.what}</span>
+					{#if !entry.impact}<small>No impact yet</small>{/if}
+				</button>
+			{/each}
+		</section>
+	{/if}
+
+	{#if store.done.length}
+		{#each sections as { id, name, hint, bullets } (id)}
 			<section id={anchor(id)}>
 				<h2>{name}</h2>
 				<p class="small">{hint}</p>
-				{#each entries as { entry, text, tip } (entry.id)}
+				{#each bullets as { entry, stage, text } (entry.id)}
 					<div class="bullet">
 						<button type="button" class="text" onclick={() => ui.open({ kind: 'bullet', id: entry.id })}>
 							<span>{text}</span>
-							{#if tip}<small>{tip}</small>{/if}
+							{#if stage === 'draft'}<small>Check this one</small>
+							{:else if stage === 'changed'}<small>You edited the entry after this was written</small>{/if}
 						</button>
 						<button
 							type="button"
@@ -78,13 +138,13 @@
 						</button>
 					</div>
 				{:else}
-					<button type="button" class="link" onclick={() => ui.open({ kind: 'add', mode: 'done', block: id })}
-						>Log something for {name}</button
-					>
+					<button type="button" class="link" onclick={() => ui.open({ kind: 'add', mode: 'done', block: id })}>
+						Log something for {name}
+					</button>
 				{/each}
 			</section>
-		{/if}
-	{/each}
+		{/each}
+	{/if}
 </main>
 
 <style>
@@ -141,6 +201,25 @@
 	h2 {
 		font-size: 24px;
 	}
+	.notice {
+		margin: 0 -20px;
+		padding: 16px 20px;
+		background: var(--amber-wash);
+	}
+	.notice .btn {
+		margin-top: 12px;
+	}
+	.start {
+		display: grid;
+		gap: 12px;
+	}
+	.write .small {
+		padding-top: 8px;
+	}
+	.problem {
+		padding-top: 16px;
+		color: var(--red);
+	}
 	.bullet {
 		display: flex;
 		border-bottom: 1px solid var(--line);
@@ -158,6 +237,10 @@
 		display: grid;
 		gap: 4px;
 		padding: 13px 6px 13px 0;
+	}
+	.row {
+		width: 100%;
+		border-bottom: 1px solid var(--line);
 	}
 	.text > span {
 		white-space: pre-wrap;

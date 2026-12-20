@@ -1,4 +1,4 @@
-/* Colors and type come from TroopToTask's src/app.css so the two products read as one family. */
+/* Near-black header, warm neutrals and one amber accent. */
 :root {
 	color-scheme: light;
 	--bg: oklch(98.5% 0.001 106.4);

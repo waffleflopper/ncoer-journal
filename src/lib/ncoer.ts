@@ -1,19 +1,53 @@
 import { addDays, addMonths, daysBetween, formatLong } from './dates';
 import type { Entry, Period } from './journal';
+import { strayNumbers } from './numbers';
 
 // Bullet rules: DA PAM 623-3 (12 Feb 2025), para 3-6 and 3-11. Counseling: AR 623-3 (2025), rater duties.
 
+/** `hint` is for the screen. `meaning` is what the AI sorts by. */
 export const BLOCKS = [
-	{ id: 'character', name: 'Character', hint: 'Army Values, empathy, Warrior and Service Ethos, discipline, SHARP' },
-	{ id: 'presence', name: 'Presence', hint: 'Military and professional bearing, fitness, confidence, resilience' },
+	{
+		id: 'character',
+		name: 'Character',
+		hint: 'Army Values, empathy, Warrior and Service Ethos, discipline, SHARP',
+		meaning:
+			'Who the NCO is: loyalty, duty, respect, selfless service, honor, integrity, personal courage, empathy for others, self-discipline, support for SHARP and equal opportunity, volunteering.'
+	},
+	{
+		id: 'presence',
+		name: 'Presence',
+		hint: 'Military and professional bearing, fitness, confidence, resilience',
+		meaning:
+			"The impression the NCO makes: bearing, the NCO's own fitness, calm and confidence under pressure, bouncing back."
+	},
 	{
 		id: 'intellect',
 		name: 'Intellect',
-		hint: 'Mental agility, sound judgment, innovation, interpersonal tact, expertise'
+		hint: 'Mental agility, sound judgment, innovation, interpersonal tact, expertise',
+		meaning:
+			'How the NCO thinks: solving problems, sound judgment, adapting to change, new ideas and better ways to do things, tact, technical or tactical expertise.'
 	},
-	{ id: 'leads', name: 'Leads', hint: 'Leads others, builds trust, extends influence, leads by example, communicates' },
-	{ id: 'develops', name: 'Develops', hint: 'Positive environment, self-improvement, developing others, stewardship' },
-	{ id: 'achieves', name: 'Achieves', hint: 'Gets results' }
+	{
+		id: 'leads',
+		name: 'Leads',
+		hint: 'Leads others, builds trust, extends influence, leads by example, communicates',
+		meaning:
+			'Directing and motivating people toward a goal, influencing people outside the chain of command, building trust, leading by example, communicating clearly.'
+	},
+	{
+		id: 'develops',
+		name: 'Develops',
+		hint: 'Positive environment, self-improvement, developing others, stewardship',
+		meaning:
+			"Making people and the unit better over time: teaching, coaching, counseling, mentoring, team building, a healthy work environment, the NCO's own schooling and education."
+	},
+	{
+		id: 'achieves',
+		name: 'Achieves',
+		hint: 'Gets results',
+		meaning:
+			'Getting the mission done on time and to standard: measurable results, inspections, inventories, readiness, priorities.'
+	}
 ] as const;
 export type BlockId = (typeof BLOCKS)[number]['id'];
 export const blockName = (id: BlockId) => BLOCKS.find((block) => block.id === id)!.name;
@@ -31,87 +65,6 @@ export const COMPONENTS = [
 ] as const;
 export type ComponentId = (typeof COMPONENTS)[number]['id'];
 
-const KEYWORDS: Record<BlockId, string> = {
-	character:
-		'sharp|eo|army values|integrity|volunteer(ed|s)?|ethic(s|al)|discipline|chaplain|respect|memorial|donat(ed|ions?)',
-	presence:
-		'aft|acft|pt|fitness|ruck|marathon|resilien(ce|t)|bearing|body composition|soldier of the (month|quarter|year)|best squad',
-	intellect:
-		'sop|plan(ned)?|redesign(ed)?|analy[sz](ed|is)|streamlin(ed|e)|automat(ed|e)|tracker|process|solution|innovat(ed|ion|ive)|wrote|identified',
-	leads:
-		'led|lead|supervis(ed|e)|squad leader|platoon sergeant|acting|ncoic|convoy|brief(ed)?|coordinat(ed|e)|directed|in charge',
-	develops:
-		'train(ed|ing)?|mentor(ed|ing)?|coach(ed|ing)?|taught|teach|class(es)?|counsel(ed|ing)?|certif(y|ied)|promot(ed|ion)|blc|alc|slc|college|degree|course|study',
-	achieves:
-		'complet(ed|e)|exceed(ed)?|inventor(y|ies|ied)|maint(enance|ained)|readiness|qualif(y|ied|ication)|range|accountab(le|ility)|layout|property|audit'
-};
-
-/** The block whose vocabulary the text uses most, or null when nothing matches. */
-export function suggestBlock(text: string): BlockId | null {
-	let best: BlockId | null = null;
-	let most = 0;
-	for (const { id } of BLOCKS) {
-		const hits = text.match(new RegExp(`\\b(${KEYWORDS[id]})\\b`, 'gi'))?.length ?? 0;
-		if (hits > most) [best, most] = [id, hits];
-	}
-	return best;
-}
-
-const IRREGULAR: Record<string, string> = {
-	run: 'ran',
-	lead: 'led',
-	teach: 'taught',
-	write: 'wrote',
-	build: 'built',
-	give: 'gave',
-	take: 'took',
-	get: 'got',
-	make: 'made',
-	do: 'did',
-	hold: 'held',
-	keep: 'kept',
-	win: 'won',
-	find: 'found',
-	set: 'set',
-	go: 'went',
-	send: 'sent',
-	meet: 'met',
-	bring: 'brought',
-	drive: 'drove',
-	begin: 'began',
-	speak: 'spoke',
-	rewrite: 'rewrote',
-	submit: 'submitted',
-	plan: 'planned',
-	prep: 'prepped',
-	brief: 'briefed',
-	oversee: 'oversaw',
-	put: 'put',
-	cut: 'cut',
-	pay: 'paid'
-};
-const REGULAR = new Set(
-	(
-		'attend assist award assess certify clean coach complete conduct coordinate counsel create develop direct draft earn ' +
-		'enroll establish execute finish fix graduate help host implement improve inspect instruct inventory issue maintain ' +
-		'manage mentor organize pass perform prepare present process qualify receive recover reduce register renew repair ' +
-		'replace resolve review schedule secure start supervise support test track train turn update validate volunteer'
-	).split(' ')
-);
-
-/** "Run the range" becomes "Ran the range". Null when the first word is not a present-tense verb we know. */
-export function toPastTense(text: string): string | null {
-	const [, verb, rest] = /^\s*([A-Za-z]+)([\s\S]*)$/.exec(text) ?? [];
-	if (!verb) return null;
-	const base = verb.toLowerCase();
-	let past = Object.hasOwn(IRREGULAR, base) ? IRREGULAR[base] : undefined;
-	if (!past && REGULAR.has(base)) {
-		past = base.endsWith('e') ? `${base}d` : /[^aeiou]y$/.test(base) ? `${base.slice(0, -1)}ied` : `${base}ed`;
-	}
-	if (!past || past === base) return null;
-	return (verb[0] === verb[0]!.toUpperCase() ? past[0]!.toUpperCase() + past.slice(1) : past) + rest;
-}
-
 const tidy = (text: string) =>
 	text
 		.trim()
@@ -122,30 +75,26 @@ const tidy = (text: string) =>
 const lowerFirst = (text: string) => (/^[A-Z]([a-z]|\s)/.test(text) ? text[0]!.toLowerCase() + text.slice(1) : text);
 const upperFirst = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
 
-/** SGT through MSG forms take bullets. The SGM/CSM form takes narrative sentences. */
-export function draftBullet(entry: Pick<Entry, 'what' | 'impact'>, form: FormId): string {
+/** A starting point for writing one by hand. SGT through MSG forms take bullets. The SGM/CSM form takes sentences. */
+export function startBullet(entry: Pick<Entry, 'what' | 'impact'>, form: FormId): string {
 	const parts = [tidy(entry.what), tidy(entry.impact)].filter(Boolean);
 	if (form === '9-3') return parts.map((part) => `${upperFirst(part)}.`).join(' ');
 	return `o ${parts.map(lowerFirst).join('; ')}`;
 }
 
-export const bulletFor = (entry: Entry, form: FormId) => entry.bullet ?? draftBullet(entry, form);
-
 // The form's real line length depends on its font, so this is a prompt to check, not a hard limit.
 const LONG_BULLET = 200;
 
-export function bulletTips(text: string, entry: Entry, form: FormId): string[] {
-	const body = text.replace(/^o\s+/, '');
-	const tips: string[] = [];
-	if (!entry.impact.trim() && entry.bullet === null) tips.push('No impact yet. Say what changed because of it.');
-	const past = toPastTense(body);
-	if (past) tips.push(`Use past tense. Try “${past.split(/\s/, 1)[0]}”.`);
-	if (form !== '9-3') {
+/** Things to look at before using a bullet. `notes` is what the NCO typed. */
+export function bulletTips(text: string, notes: string, form: FormId): string[] {
+	const tips = strayNumbers(text, notes).map((number) => `Check “${number}”. It isn’t in what you wrote.`);
+	if (form === '9-3') {
+		if (/^o\s/.test(text)) tips.push('The SGM and CSM form uses sentences, so leave off the “o”.');
+	} else {
 		if (!/^o\s/.test(text)) tips.push('Start the bullet with a small “o”.');
 		if (text.length > LONG_BULLET)
 			tips.push('Probably over two lines on the form. One line is best, two is the limit.');
 	}
-	if (!/\d/.test(body)) tips.push('No number yet. How many, how much or how fast makes it stronger.');
 	return tips;
 }
 
@@ -171,18 +120,22 @@ export function counselingDue(period: Period, now: string): Counseling | null {
 	return next && daysBetween(now, next.due) <= 14 ? next : null;
 }
 
-export function bulletsAsText(entries: Entry[], period: Period): string {
-	const sections = [
-		...BLOCKS.map(({ id, name }) => ({ id: id as BlockId | null, name })),
-		{ id: null, name: 'Not sorted yet' }
-	]
-		.map(({ id, name }) => ({
-			name,
-			lines: entries.filter((e) => e.block === id).map((e) => bulletFor(e, period.form))
-		}))
-		.filter(({ lines }) => lines.length);
-	const title = `NCOER ${formatLong(period.start)} to ${formatLong(period.thru)}`;
-	return [title, ...sections.map(({ name, lines }) => `${name}\n${lines.join('\n\n')}`)].join('\n\n');
+/** The message a rater gets. Only bullets the NCO has checked belong in `entries`. */
+export function bulletsAsText(entries: Entry[], period: Period, withNotes = false): string {
+	const sections = BLOCKS.map(({ id, name }) => ({
+		name,
+		lines: entries
+			.filter((entry) => entry.block === id)
+			.map((entry) => {
+				const notes = [entry.what, entry.impact].map(tidy).filter(Boolean).map(upperFirst).join('. ');
+				return withNotes ? `${entry.bullet}\n   My notes: ${notes}.` : entry.bullet;
+			})
+	})).filter(({ lines }) => lines.length);
+	const title = `Draft NCOER bullets, ${formatLong(period.start)} to ${formatLong(period.thru)}`;
+	const form = FORMS.find(({ id }) => id === period.form)!.form;
+	return [`${title}\n${form}, Part IV`, ...sections.map(({ name, lines }) => `${name}\n${lines.join('\n\n')}`)].join(
+		'\n\n'
+	);
 }
 
 /** Talking points for a counseling session: everything finished after the previous one. */

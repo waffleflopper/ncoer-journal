@@ -9,7 +9,7 @@
 	import { motion, ui } from './lib/ui.svelte';
 	import Bullets from './screens/Bullets.svelte';
 	import BulletSheet from './screens/BulletSheet.svelte';
-	import CopySheet from './screens/CopySheet.svelte';
+	import ShareSheet from './screens/ShareSheet.svelte';
 	import EntrySheet from './screens/EntrySheet.svelte';
 	import Log from './screens/Log.svelte';
 	import PeriodSheet from './screens/PeriodSheet.svelte';
@@ -46,8 +46,9 @@
 		<p>{store.problem} Nothing has been erased or overwritten.</p>
 		<button type="button" class="btn" onclick={() => void store.open()}>Try again</button>
 		{#if store.damagedText}
-			<button type="button" class="btn" onclick={() => ui.copy(store.damagedText, 'Copied')}>Copy the saved data</button
-			>
+			<button type="button" class="btn" onclick={() => ui.copy(store.damagedText, 'Copied')}>
+				Copy the saved data
+			</button>
 		{/if}
 	</main>
 {:else if store.status === 'ready'}
@@ -65,8 +66,10 @@
 				type="button"
 				class="add"
 				aria-label="Add to your journal"
-				onclick={() => ui.open({ kind: 'add', mode: 'done', block: null })}><Plus size={30} strokeWidth={2.5} /></button
+				onclick={() => ui.open({ kind: 'add', mode: 'done', block: null })}
 			>
+				<Plus size={30} strokeWidth={2.5} />
+			</button>
 			<button type="button" aria-current={ui.tab === 'bullets' ? 'page' : undefined} onclick={() => show('bullets')}>
 				<List size={24} aria-hidden="true" />Bullets
 			</button>
@@ -79,8 +82,8 @@
 				<EntrySheet sheet={ui.sheet} />
 			{:else if ui.sheet.kind === 'bullet'}
 				<BulletSheet id={ui.sheet.id} />
-			{:else if ui.sheet.kind === 'copy'}
-				<CopySheet />
+			{:else if ui.sheet.kind === 'share'}
+				<ShareSheet />
 			{:else if ui.sheet.kind === 'next-period'}
 				<PeriodSheet />
 			{:else}
@@ -100,8 +103,10 @@
 					onclick={() => {
 						ui.toast?.action?.run();
 						ui.toast = null;
-					}}>{ui.toast.action.name}</button
+					}}
 				>
+					{ui.toast.action.name}
+				</button>
 			{/if}
 		</div>
 	{/key}

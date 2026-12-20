@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { celebrate, draft } from '../lib/device';
-	import { blockName, type BlockId } from '../lib/ncoer';
+	import type { BlockId } from '../lib/ncoer';
 	import { store, type Finished, type Planned } from '../lib/store.svelte';
 	import { ui, type OpenSheet } from '../lib/ui.svelte';
 	import FinishedFields from '../parts/FinishedFields.svelte';
@@ -101,14 +101,14 @@
 			ui.say(adding ? 'Added to your to-dos' : 'Saved');
 		} else {
 			const fields = { ...finished, what: finished.what.trim(), impact: finished.impact.trim() };
-			const where = fields.block ? `Logged under ${blockName(fields.block)}` : 'Logged';
+			const logged = fields.impact ? 'Logged' : 'Logged. Add the impact when you know it.';
 			if (sheet.kind === 'add') {
 				store.addDone(fields);
-				ui.say(fields.impact ? where : `${where}. Add the impact when you know it.`);
+				ui.say(logged);
 			} else if (sheet.kind === 'complete') {
 				const { id } = sheet;
 				store.complete(id, fields);
-				ui.say(fields.impact ? where : `${where}. Add the impact when you know it.`, {
+				ui.say(logged, {
 					name: 'Undo',
 					run: () => store.reopen(id)
 				});

@@ -8,11 +8,13 @@
 		"build": "vite build",
 		"build:preview": "vite build --mode preview",
 		"preview": "vite preview --host",
+		"format": "prettier --write .",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
 		"sync": "vite build && cap sync"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.23.0",
 		"@capacitor/android": "^9.2.0",
 		"@capacitor/app": "^9.0.2",
 		"@capacitor/clipboard": "^9.0.2",
@@ -30,6 +32,9 @@
 	"devDependencies": {
 		"@capacitor/cli": "^9.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@types/node": "^26.6.12",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
 		"svelte": "^5.62.0",
 		"svelte-check": "^4.8.1",
 		"typescript": "^6.0.3",

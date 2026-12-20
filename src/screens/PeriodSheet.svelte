@@ -22,9 +22,9 @@
 <Sheet title="Start the next period" onclose={ui.close}>
 	<PeriodForm bind:value followStart />
 	{#if store.todos.length}
-		<label class="bring"
-			><input type="checkbox" bind:checked={bring} /> Bring my {store.todos.length} open to-dos along</label
-		>
+		<label class="bring">
+			<input type="checkbox" bind:checked={bring} /> Bring my {store.todos.length} open to-dos along
+		</label>
 	{/if}
 	<p class="small">The current period stays in Settings with everything in it.</p>
 	{#snippet footer()}

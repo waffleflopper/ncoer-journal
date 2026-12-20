@@ -49,9 +49,9 @@
 	<span class="label" id="form-label">Your grade</span>
 	<div class="chips">
 		{#each FORMS as { id, name } (id)}
-			<button type="button" class="chip" aria-pressed={value.form === id} onclick={() => (value.form = id)}
-				>{name}</button
-			>
+			<button type="button" class="chip" aria-pressed={value.form === id} onclick={() => (value.form = id)}>
+				{name}
+			</button>
 		{/each}
 	</div>
 	<p class="small">
@@ -65,9 +65,9 @@
 	<span class="label" id="component-label">Component</span>
 	<div class="chips">
 		{#each COMPONENTS as { id, name } (id)}
-			<button type="button" class="chip" aria-pressed={value.component === id} onclick={() => (value.component = id)}
-				>{name}</button
-			>
+			<button type="button" class="chip" aria-pressed={value.component === id} onclick={() => (value.component = id)}>
+				{name}
+			</button>
 		{/each}
 	</div>
 	<p class="small">

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, addMonths, daysBetween, dueLabel, isDay, yearFrom } from './dates';
-import { merge, parseJournal, stamped, type Entry, type Journal } from './journal';
-import { bulletTips, bulletsAsText, counselingDue, counselings, draftBullet, suggestBlock, toPastTense } from './ncoer';
+import { merge, nobody, notesOf, parseJournal, stageOf, stamped, type Entry, type Journal } from './journal';
+import { bulletTips, bulletsAsText, counselingDue, counselings, startBullet } from './ncoer';
+import { strayNumbers } from './numbers';
 import { planReminders } from './reminders';
 import { sampleJournal } from './sample';
+import { readReply } from './writer';
 
 const NOW = '2026-12-20';
 const entry = (fields: Partial<Entry>): Entry => ({
@@ -17,7 +19,9 @@ const entry = (fields: Partial<Entry>): Entry => ({
 	due: null,
 	block: null,
 	starred: false,
+	draft: null,
 	bullet: null,
+	bulletFrom: null,
 	...fields
 });
 
@@ -44,41 +48,76 @@ describe('dates', () => {
 });
 
 describe('bullets', () => {
-	it('drafts what and impact as one lowercase bullet', () => {
-		const text = draftBullet({ what: 'I ran the range for 42 Soldiers.', impact: 'Qualified 40 ' }, '9-2');
+	it('starts one by hand from what and impact', () => {
+		const text = startBullet({ what: 'I ran the range for 42 Soldiers.', impact: 'Qualified 40 ' }, '9-2');
 		expect(text).toBe('o ran the range for 42 Soldiers; qualified 40');
+		expect(startBullet({ what: 'NCOIC of the arms room', impact: '' }, '9-1')).toBe('o NCOIC of the arms room');
+		expect(startBullet({ what: 'ran the range', impact: 'qualified 40' }, '9-3')).toBe('Ran the range. Qualified 40.');
 	});
-	it('keeps acronyms and leaves out a missing impact', () => {
-		expect(draftBullet({ what: 'NCOIC of the arms room', impact: '' }, '9-1')).toBe('o NCOIC of the arms room');
+	it('finds numbers that are not in the notes, however they are written', () => {
+		expect(strayNumbers('o trained 40 of 42 Soldiers', 'trained forty people out of forty-two')).toEqual([]);
+		expect(strayNumbers('o saved $2,100 and 3 hours', 'saved 2100 bucks')).toEqual(['3']);
+		expect(strayNumbers('o coached two Soldiers', 'coached a couple of guys')).toEqual([]);
+		expect(strayNumbers('o coached five Soldiers', 'coached some guys')).toEqual(['5']);
+		expect(strayNumbers('o saved 1 hour a week', 'saves us like an hour a week')).toEqual([]);
+		expect(strayNumbers('o built a tracker', 'made the tracker')).toEqual([]);
 	});
-	it('writes sentences for the SGM and CSM form', () => {
-		expect(draftBullet({ what: 'ran the range', impact: 'qualified 40' }, '9-3')).toBe('Ran the range. Qualified 40.');
+	it('points out made-up numbers and format problems', () => {
+		expect(bulletTips('o ran the range for 42 Soldiers', 'ran the range for 42', '9-2')).toEqual([]);
+		expect(bulletTips('Ran the range for 50 Soldiers', 'ran the range for 42', '9-2')).toHaveLength(2);
+		expect(bulletTips('Ran the range.', 'ran the range', '9-3')).toEqual([]);
+		expect(bulletTips(`o ${'ran '.repeat(60)}`, 'ran', '9-1')).toHaveLength(1);
 	});
-	it('offers past tense only for verbs it knows', () => {
-		expect(toPastTense('Run the range')).toBe('Ran the range');
-		expect(toPastTense('certify 4 drivers')).toBe('certified 4 drivers');
-		expect(toPastTense('deploy to JRTC')).toBeNull();
-		expect(toPastTense('Set up the TOC')).toBeNull();
-		expect(toPastTense('constructor')).toBeNull();
-	});
-	it('points out a missing impact, tense and number', () => {
-		const item = entry({ what: 'Run the range' });
-		expect(bulletTips(draftBullet(item, '9-2'), item, '9-2')).toHaveLength(3);
-		const good = entry({ what: 'Ran the range', impact: 'Qualified 40 of 42' });
-		expect(bulletTips(draftBullet(good, '9-2'), good, '9-2')).toEqual([]);
-	});
-	it('suggests a block from the wording', () => {
-		expect(suggestBlock('Mentored two Soldiers for BLC')).toBe('develops');
-		expect(suggestBlock('Ate lunch')).toBeNull();
-	});
-	it('groups the report by block and includes unsorted entries', () => {
+	it('shares by block, with the notes only when asked', () => {
 		const journal = sampleJournal(NOW);
-		const text = bulletsAsText(
-			journal.entries.filter((e) => e.status === 'done'),
-			journal.periods[0]!
-		);
-		expect(text.indexOf('Presence')).toBeLessThan(text.indexOf('Achieves'));
-		expect(text).toContain('Not sorted yet\no covered staff duty');
+		const ready = journal.entries.filter((e) => e.status === 'done' && stageOf(e) === 'ready');
+		const text = bulletsAsText(ready, journal.periods[0]!);
+		expect(text.indexOf('Intellect')).toBeLessThan(text.indexOf('Achieves'));
+		expect(text).not.toContain('spreadsheet');
+		expect(bulletsAsText(ready, journal.periods[0]!, true)).toContain('My notes: Made a shared spreadsheet');
+	});
+	it('has no format problems or made-up numbers in the sample', () => {
+		for (const e of sampleJournal(NOW).entries) {
+			const text = e.draft?.text ?? e.bullet;
+			if (text) expect(bulletTips(text, notesOf(e), '9-2')).toEqual([]);
+		}
+	});
+	it('notices when the entry changed after its bullet was checked', () => {
+		const checked = entry({ what: 'Ran the range', bullet: 'o ran the range', bulletFrom: 'Ran the range\n' });
+		expect(stageOf(checked)).toBe('ready');
+		expect(stageOf({ ...checked, impact: 'Qualified 40' })).toBe('changed');
+	});
+});
+
+describe('the reply from Claude', () => {
+	const note = { what: 'Ran the range', impact: '', block: null };
+	const comment = {
+		note: 1,
+		text: 'ran the  range',
+		block: 'leads',
+		also_fits: 'leads',
+		why: ' It fits. ',
+		missing: ''
+	};
+	it('is tidied and put in the order of the notes', () => {
+		const reply = { comments: [{ ...comment, note: 2, block: 'achieves' }, comment] };
+		expect(readReply(reply, [note, note], '9-2')).toEqual([
+			{ text: 'o ran the range', block: 'leads', alsoFits: null, why: 'It fits.', missing: '' },
+			{ text: 'o ran the range', block: 'achieves', alsoFits: 'leads', why: 'It fits.', missing: '' }
+		]);
+	});
+	it('keeps the block the NCO picked and drops a reason written for another', () => {
+		expect(readReply({ comments: [comment] }, [{ ...note, block: 'presence' }], '9-2')[0]).toMatchObject({
+			block: 'presence',
+			alsoFits: 'leads',
+			why: ''
+		});
+	});
+	it('is refused when a note was skipped, repeated or put in an unknown block', () => {
+		expect(() => readReply({ comments: [comment] }, [note, note], '9-2')).toThrow();
+		expect(() => readReply({ comments: [comment, comment] }, [note, note], '9-2')).toThrow();
+		expect(() => readReply({ comments: [{ ...comment, block: 'cooking' }] }, [note], '9-2')).toThrow();
+		expect(() => readReply('sorry', [note], '9-2')).toThrow();
 	});
 });
 
@@ -92,7 +131,15 @@ describe('counseling', () => {
 		]);
 	});
 	it('surfaces the earliest open session once it is close or late', () => {
-		const full = { ...stamped(), ...period, form: '9-2' as const, counseled: {} };
+		const full = {
+			...stamped(),
+			...period,
+			form: '9-2' as const,
+			counseled: {},
+			rater: nobody(),
+			senior: nobody(),
+			shares: []
+		};
 		expect(counselingDue(full, '2026-11-10')).toBeNull();
 		expect(counselingDue(full, '2026-12-20')?.key).toBe('initial');
 		expect(counselingDue({ ...full, counseled: { initial: '2026-11-20' } }, '2026-12-20')).toBeNull();
@@ -103,6 +150,19 @@ describe('saved journals', () => {
 	it('round-trips a backup', () => {
 		const journal = sampleJournal(NOW);
 		expect(parseJournal(JSON.stringify(journal))).toEqual(journal);
+	});
+	it('opens a journal from before AI bullets and keeps its checked wording', () => {
+		const journal = sampleJournal(NOW);
+		const old = {
+			...journal,
+			version: 1,
+			periods: journal.periods.map(({ rater: _r, senior: _s, shares: _h, ...period }) => period),
+			entries: journal.entries.map(({ draft: _d, bulletFrom: _f, ...item }) => item)
+		};
+		const opened = parseJournal(JSON.stringify(old));
+		expect(opened.entries).toEqual(journal.entries.map((item) => ({ ...item, draft: null })));
+		expect(opened.periods[0]).toMatchObject({ rater: nobody(), senior: nobody(), shares: [] });
+		expect(() => parseJournal(JSON.stringify({ ...old, entries: [null] }))).toThrow(/damaged/);
 	});
 	it('refuses a damaged record instead of dropping it', () => {
 		const journal = sampleJournal(NOW);
@@ -131,7 +191,7 @@ describe('reminders', () => {
 		const planned = planReminders(journal, now);
 		expect(planned[0]!.weekly).toEqual({ weekday: 6, hour: 15, minute: 30 });
 		expect(planned.map(({ id }) => id)).toEqual(planned.map((_, index) => index + 1));
-		expect(planned[1]).toMatchObject({ title: 'Due today', body: 'Submit two Soldiers for the Basic Leader Course' });
+		expect(planned[1]).toMatchObject({ title: 'Due today', body: 'Get two of my Soldiers into BLC' });
 		expect(planned.slice(1).every(({ at }) => at! > now)).toBe(true);
 	});
 	it('plans nothing when reminders are off', () => {

@@ -130,8 +130,10 @@
 						onclick={() => {
 							store.switchPeriod(period.id);
 							ui.close();
-						}}>{formatLong(period.start)} to {formatLong(period.thru)}</button
+						}}
 					>
+						{formatLong(period.start)} to {formatLong(period.thru)}
+					</button>
 				{/each}
 			</div>
 		{/if}
@@ -145,8 +147,9 @@
 			<button type="button" class="link" onclick={leaveSample}>Clear them and start my own</button>
 		{:else}
 			<p class="small">
-				Everything is saved on this {isPhoneApp ? 'phone' : 'browser'} only. There is no account yet, so keep a backup. Leave
-				out classified information, CUI and other Soldiers’ personal details.
+				Your journal is saved on this {isPhoneApp ? 'phone' : 'browser'} only. There is no account yet, so keep a backup.
+				Writing bullets sends those entries to Claude, an AI service. Leave out classified information, CUI and other people’s
+				names and personal details.
 			</p>
 			<div class="row">
 				<button type="button" class="link" onclick={backup}>{canSaveFiles ? 'Save a backup' : 'Copy a backup'}</button>

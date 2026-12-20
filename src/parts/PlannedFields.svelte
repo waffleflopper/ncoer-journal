@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { addDays, addMonths } from '../lib/dates';
 	import type { Planned } from '../lib/store.svelte';
-	import BlockPicker from './BlockPicker.svelte';
+	import { MAX_NOTE } from '../lib/writer';
 
 	let { value = $bindable(), today }: { value: Planned; today: string } = $props();
 
@@ -17,9 +17,9 @@
 	<textarea
 		id="plan"
 		bind:value={value.plan}
-		placeholder="Submit two Soldiers for the Basic Leader Course"
-		autocapitalize="sentences"
-	></textarea>
+		maxlength={MAX_NOTE}
+		placeholder="Get two of my Soldiers into BLC"
+		autocapitalize="sentences"></textarea>
 	<p class="small">When you check it off, you’ll say what happened and what the impact was.</p>
 </div>
 
@@ -27,12 +27,10 @@
 	<label for="due">Due</label>
 	<div class="chips">
 		{#each quick as { name, day } (name)}
-			<button type="button" class="chip" aria-pressed={value.due === day} onclick={() => (value.due = day)}
-				>{name}</button
-			>
+			<button type="button" class="chip" aria-pressed={value.due === day} onclick={() => (value.due = day)}>
+				{name}
+			</button>
 		{/each}
 	</div>
 	<input id="due" type="date" bind:value={() => value.due ?? '', (day) => (value.due = day || null)} />
 </div>
-
-<BlockPicker bind:value={value.block} text={value.plan} />

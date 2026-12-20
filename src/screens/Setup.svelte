@@ -9,7 +9,7 @@
 
 <header>
 	<h1>Write it down now. Thank yourself at NCOER time.</h1>
-	<p>Start with your rating period. You can change any of this later.</p>
+	<p>You write it in plain words. AI turns it into NCOER bullets for you to check and share.</p>
 </header>
 <main>
 	<form
@@ -24,8 +24,9 @@
 	<button type="button" class="btn wide" onclick={() => store.startSample()}>Look around with sample entries</button>
 	<RestoreButton label="I have a backup" />
 	<p class="small">
-		Your journal is saved on this device only. Leave out classified information, CUI and other Soldiers’ personal
-		details. This is a personal tool, not an official Army app.
+		Your journal stays on this device until you ask for bullets or share them. Writing bullets sends those entries to
+		Claude, an AI service. Leave out classified information, CUI and other people’s names and personal details. This is
+		a personal tool, not an official Army app.
 	</p>
 </main>
 

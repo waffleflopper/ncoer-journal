@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { toPastTense } from '../lib/ncoer';
+	import { blockName } from '../lib/ncoer';
 	import type { Finished } from '../lib/store.svelte';
-	import BlockPicker from './BlockPicker.svelte';
+	import { MAX_NOTE } from '../lib/writer';
 
 	interface Props {
 		value: Finished;
 		question: string;
-		/** The original to-do, offered back once the wording has changed. */
+		/** The original to-do, shown once the wording has changed. */
 		plan?: string;
 		start: string;
 		thru: string;
@@ -14,47 +14,35 @@
 	}
 	let { value = $bindable(), question, plan = '', start, thru, today }: Props = $props();
 
-	let impactBox: HTMLTextAreaElement;
-	const past = $derived(toPastTense(value.what));
 	const outside = $derived(value.date !== '' && (value.date < start || value.date > thru));
-
-	const STARTERS = ['Resulted in', 'Saved', 'Increased', 'Reduced', 'Enabled'];
-
-	function startImpact(words: string) {
-		const text = value.impact.trim();
-		value.impact = text ? `${text}, ${words.toLowerCase()} ` : `${words} `;
-		impactBox.focus();
-	}
 </script>
 
 <div class="field">
 	<label for="what">{question}</label>
-	<textarea id="what" bind:value={value.what} placeholder="Ran the M4 range for 42 Soldiers" autocapitalize="sentences"
-	></textarea>
-	{#if past}
-		<button type="button" class="link" onclick={() => (value.what = past)}>Change to “{past.split(/\s/, 1)[0]}”</button>
-	{:else if plan && value.what.trim() !== plan}
-		<p class="small">Planned: {plan}</p>
-	{/if}
+	<textarea
+		id="what"
+		bind:value={value.what}
+		maxlength={MAX_NOTE}
+		placeholder="Ran the M4 range on Tuesday. 42 people came through."
+		autocapitalize="sentences"
+		aria-describedby="what-help"></textarea>
+	<p class="small" id="what-help">
+		{#if plan && value.what.trim() !== plan}Planned: {plan}{:else}Say it like you’d tell a friend. The NCOER wording
+			comes later.{/if}
+	</p>
 </div>
 
 <div class="field">
 	<label for="impact">What was the impact?</label>
 	<textarea
 		id="impact"
-		bind:this={impactBox}
 		bind:value={value.impact}
-		placeholder="Qualified 40 of 42 with zero safety incidents"
+		maxlength={MAX_NOTE}
+		placeholder="40 of them qualified the first day and nobody got hurt."
 		autocapitalize="sentences"
-		aria-describedby="impact-help"
-	></textarea>
-	<div class="starters">
-		{#each STARTERS as words (words)}
-			<button type="button" class="chip" onclick={() => startImpact(words)}>{words}</button>
-		{/each}
-	</div>
+		aria-describedby="impact-help"></textarea>
 	<p class="small" id="impact-help">
-		Who benefited, and by how much? Not sure yet? Save it, and it stays flagged until you add one.
+		What got better, for whom, and by how much? Not sure yet? Save it, and it stays flagged until you add one.
 	</p>
 </div>
 
@@ -62,20 +50,5 @@
 	<label for="date">When did it happen?</label>
 	<input id="date" type="date" bind:value={value.date} max={today} required />
 	{#if outside}<p class="small">This day is outside your rating period.</p>{/if}
+	{#if value.block}<p class="small">This one goes under {blockName(value.block)}.</p>{/if}
 </div>
-
-<BlockPicker bind:value={value.block} text="{value.what} {value.impact}" />
-
-<style>
-	.starters {
-		display: flex;
-		gap: 8px;
-		margin-inline: -20px;
-		padding: 2px 20px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-	.starters .chip {
-		flex: none;
-	}
-</style>

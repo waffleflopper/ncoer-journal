@@ -1,5 +1,6 @@
 import { isDay } from './dates';
 import { BLOCKS, COMPONENTS, FORMS, type BlockId, type ComponentId, type FormId } from './ncoer';
+import type { Written } from './writer';
 
 // Every record has a unique id, an updatedAt stamp and a deletedAt mark instead of being erased. That is what a later
 // cloud sync needs, and merge() below already combines two copies of a journal the way a sync would.
@@ -17,6 +18,27 @@ export interface Period extends Synced {
 	component: ComponentId;
 	/** Counseling key to the day it happened. */
 	counseled: Record<string, string>;
+	rater: Person;
+	senior: Person;
+	shares: Share[];
+}
+
+export interface Person {
+	name: string;
+	email: string;
+}
+export type Recipient = 'rater' | 'senior';
+
+/** One time the bullets went out, and which entries were in it. */
+export interface Share {
+	at: string;
+	to: Recipient[];
+	entryIds: string[];
+}
+
+/** What the AI suggested, waiting for the NCO to check it. `from` is the notes it was written from. */
+export interface Draft extends Written {
+	from: string;
 }
 
 export interface Entry extends Synced {
@@ -30,8 +52,20 @@ export interface Entry extends Synced {
 	due: string | null;
 	block: BlockId | null;
 	starred: boolean;
-	/** The user's own wording. Null means the bullet is still drafted from what and impact. */
+	draft: Draft | null;
+	/** Wording the NCO has checked. Only these are shared. */
 	bullet: string | null;
+	/** The notes the bullet was checked against, so a later edit to the entry shows up. */
+	bulletFrom: string | null;
+}
+
+export const notesOf = (entry: Pick<Entry, 'what' | 'impact'>) => `${entry.what}\n${entry.impact}`;
+
+/** Where an entry stands on the way to a bullet. */
+export function stageOf(entry: Entry): 'unwritten' | 'draft' | 'changed' | 'ready' {
+	if (entry.draft) return 'draft';
+	if (entry.bullet === null) return 'unwritten';
+	return entry.bulletFrom === notesOf(entry) ? 'ready' : 'changed';
 }
 
 export interface Reminder {
@@ -42,7 +76,7 @@ export interface Reminder {
 }
 
 export interface Journal {
-	version: 1;
+	version: 2;
 	periods: Period[];
 	entries: Entry[];
 	activePeriodId: string;
@@ -75,6 +109,21 @@ const orNull = (value: unknown, check: (value: unknown) => boolean) => value ===
 const isSynced = (v: Fields) =>
 	isText(v.id) && isStamp(v.createdAt) && isStamp(v.updatedAt) && orNull(v.deletedAt, isStamp);
 
+const isPerson = (v: unknown) => isObject(v) && isText(v.name) && isText(v.email);
+const isShare = (v: unknown) =>
+	isObject(v) &&
+	isStamp(v.at) &&
+	Array.isArray(v.to) &&
+	v.to.every((to) => to === 'rater' || to === 'senior') &&
+	Array.isArray(v.entryIds) &&
+	v.entryIds.every(isText);
+
+const isDraft = (v: unknown) =>
+	isObject(v) &&
+	[v.text, v.why, v.missing, v.from].every(isText) &&
+	oneOf(BLOCKS, v.block) &&
+	orNull(v.alsoFits, (block) => oneOf(BLOCKS, block));
+
 function isPeriod(v: unknown): v is Period {
 	return (
 		isObject(v) &&
@@ -85,7 +134,11 @@ function isPeriod(v: unknown): v is Period {
 		oneOf(FORMS, v.form) &&
 		oneOf(COMPONENTS, v.component) &&
 		isObject(v.counseled) &&
-		Object.values(v.counseled).every(isDay)
+		Object.values(v.counseled).every(isDay) &&
+		isPerson(v.rater) &&
+		isPerson(v.senior) &&
+		Array.isArray(v.shares) &&
+		v.shares.every(isShare)
 	);
 }
 
@@ -100,7 +153,9 @@ function isEntry(v: unknown): v is Entry {
 		orNull(v.due, isDay) &&
 		orNull(v.block, (block) => oneOf(BLOCKS, block)) &&
 		typeof v.starred === 'boolean' &&
-		orNull(v.bullet, isText)
+		orNull(v.draft, isDraft) &&
+		orNull(v.bullet, isText) &&
+		orNull(v.bulletFrom, isText)
 	);
 }
 
@@ -116,6 +171,25 @@ function isReminder(v: unknown): v is Reminder {
 	);
 }
 
+export const nobody = (): Person => ({ name: '', email: '' });
+
+/** Version 1 had no AI drafts, raters or shares. */
+function upgrade(v: Fields): Fields {
+	if (v.version !== 1) return v;
+	// A record that is not an object stays as it is, so the checks below still refuse it.
+	const each = (records: unknown, add: (record: Fields) => Fields) =>
+		(records as unknown[]).map((record) => (isObject(record) ? { ...record, ...add(record) } : record));
+	return {
+		...v,
+		version: 2,
+		periods: each(v.periods, () => ({ rater: nobody(), senior: nobody(), shares: [] })),
+		entries: each(v.entries, (entry) => ({
+			draft: null,
+			bulletFrom: isText(entry.bullet) ? `${String(entry.what)}\n${String(entry.impact)}` : null
+		}))
+	};
+}
+
 /** Reads a saved journal or a backup. Throws rather than dropping a record it does not understand. */
 export function parseJournal(text: string): Journal {
 	let v: unknown;
@@ -127,8 +201,12 @@ export function parseJournal(text: string): Journal {
 	if (!isObject(v) || !Array.isArray(v.periods) || !Array.isArray(v.entries)) {
 		throw new Error('This file is not an NCOER Journal backup.');
 	}
-	if (v.version !== 1) throw new Error('This backup is from a newer version of the app. Update the app first.');
-	const { periods, entries, activePeriodId, reminder, sample } = v;
+	v = upgrade(v);
+	if (!isObject(v) || v.version !== 2)
+		throw new Error('This backup is from a newer version of the app. Update the app first.');
+	const { activePeriodId, reminder, sample } = v;
+	const periods = v.periods as unknown[];
+	const entries = v.entries as unknown[];
 	const known = new Set(periods.filter(isPeriod).map(({ id }) => id));
 	if (
 		!periods.every(isPeriod) ||
@@ -140,7 +218,7 @@ export function parseJournal(text: string): Journal {
 	) {
 		throw new Error('Part of this journal is damaged, so it was not opened.');
 	}
-	return { version: 1, periods, entries, activePeriodId, reminder, sample: sample === true };
+	return { version: 2, periods, entries, activePeriodId, reminder, sample: sample === true };
 }
 
 function newest<T extends Synced>(mine: T[], theirs: T[]): T[] {
