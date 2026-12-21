@@ -1,0 +1,8 @@
+{
+  "name": "ncoer-journal-sync-trial",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "JOURNAL", "class_name": "JournalSync" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JournalSync"] }],
+  "dev": { "ip": "127.0.0.1", "port": 46787 },
+}

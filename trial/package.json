@@ -1,0 +1,40 @@
+{
+  "name": "ncoer-journal-trial",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "guard": "node scripts/guard.mjs",
+    "types": "tsc --noEmit",
+    "types:server": "tsc --noEmit -p apps/server",
+    "lint": "effect-tsgo oxlint --type-aware --deny-warnings",
+    "deps": "depcruise --config .dependency-cruiser.cjs packages apps",
+    "unused": "knip",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "build": "vite build --config apps/web/vite.config.ts && vite build --config apps/desktop/vite.config.ts",
+    "e2e": "playwright test",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.79.0",
+    "@effect/vitest": "4.2.1",
+    "@playwright/test": "1.66.1",
+    "@shadcn/lint": "0.2.5",
+    "@types/node": "^26.6.12",
+    "dependency-cruiser": "18.9.1",
+    "effect": "4.2.1",
+    "happy-dom": "21.0.4",
+    "knip": "6.57.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.4.2"
+}

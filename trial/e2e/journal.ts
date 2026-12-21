@@ -1,0 +1,61 @@
+import type { Page } from "@playwright/test"
+
+export class JournalScreen {
+  readonly page: Page
+  constructor(page: Page) {
+    this.page = page
+  }
+
+  readonly status = () => this.page.locator("header").getByRole("status")
+  readonly entry = (text: string) => this.page.getByRole("listitem").filter({ hasText: text })
+
+  readonly sheet = () => this.page.getByRole("dialog")
+
+  async settle() {
+    await this.sheet().waitFor({ state: "detached" })
+  }
+
+  async log(what: string, impact = "") {
+    await this.page.getByRole("button", { name: "Add to your journal" }).click()
+    await this.page.getByLabel("What did you do?").fill(what)
+    await this.page.getByLabel("What came of it?").fill(impact)
+    await this.page.getByRole("button", { name: "Log it" }).click()
+    await this.entry(what).waitFor()
+    await this.settle()
+  }
+
+  async change(text: string, label: "What did you do?" | "What came of it?", value: string) {
+    await this.entry(text).getByRole("button").click()
+    await this.page.getByLabel(label).fill(value)
+    await this.page.getByRole("button", { name: "Save" }).click()
+    await this.entry(value).waitFor()
+    await this.settle()
+  }
+
+  async remove(text: string) {
+    await this.entry(text).getByRole("button").click()
+    await this.page.getByRole("button", { name: "Delete" }).click()
+    await this.entry(text).waitFor({ state: "detached" })
+    await this.settle()
+  }
+
+  async code() {
+    await this.page.getByRole("button", { name: "Devices" }).click()
+    const code = await this.page.getByLabel("This device’s code").innerText()
+    await this.page.getByRole("button", { name: "Close" }).click()
+    await this.settle()
+    return code
+  }
+
+  async join(code: string) {
+    await this.page.getByRole("button", { name: "Devices" }).click()
+    await this.page.getByLabel("Code from your other device").fill(code)
+    await this.page.getByRole("button", { name: "Use this code" }).click()
+    await this.page.getByText("Done. Reopen the app to finish.").waitFor()
+    await this.page.reload()
+  }
+
+  text() {
+    return this.page.getByRole("main").innerText()
+  }
+}
