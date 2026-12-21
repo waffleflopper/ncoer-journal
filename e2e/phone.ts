@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { _android, type AndroidDevice } from "@playwright/test"
+import { _android, type AndroidDevice, test } from "@playwright/test"
 import { JournalScreen } from "./journal.ts"
 
 const name = "com.ncoerjournal.app"
@@ -8,6 +8,8 @@ const apk = join(
   "../apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk",
 )
 
+const step = <A>(title: string, run: () => Promise<A>) => test.step(title, run, { timeout: 60_000 })
+
 export class Phone {
   readonly #device: AndroidDevice
   private constructor(device: AndroidDevice) {
@@ -15,19 +17,19 @@ export class Phone {
   }
 
   static async connect() {
-    const [device] = await _android.devices()
-    if (device === undefined) throw new Error("Start the ncoer-test emulator first")
-    device.setDefaultTimeout(15_000)
-    await device.shell(`pm uninstall ${name}`)
-    await device.installApk(apk)
+    const device = await step("find the phone", async () => (await _android.devices())[0])
+    if (device === undefined) throw new Error("No emulated phone is running")
+    device.setDefaultTimeout(30_000)
+    await step("remove the old app", () => device.shell(`pm uninstall ${name}`))
+    await step("install the app", () => device.installApk(apk))
     return new Phone(device)
   }
 
   async open() {
-    await this.#device.shell(`am force-stop ${name}`)
-    await this.#device.shell(`am start -W -n ${name}/.MainActivity`)
-    const webView = await this.#device.webView({ pkg: name })
-    return new JournalScreen(await webView.page())
+    await step("stop the app", () => this.#device.shell(`am force-stop ${name}`))
+    await step("start the app", () => this.#device.shell(`am start -W -n ${name}/.MainActivity`))
+    const webView = await step("find its page", () => this.#device.webView({ pkg: name }))
+    return new JournalScreen(await step("connect to its page", () => webView.page()))
   }
 
   async back() {
