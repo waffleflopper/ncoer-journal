@@ -73,6 +73,30 @@ test("two devices edit the same entry offline and both keep every change", async
   }
 })
 
+const refuseStorage = (times: number) => {
+  const open = Reflect.get(IDBFactory.prototype, "open")
+  let refused = 0
+  IDBFactory.prototype.open = function (...args) {
+    if (refused++ >= times) return open.apply(this, args)
+    const request = open.apply(this, ["refused", 1])
+    request.addEventListener("upgradeneeded", () => request.transaction?.abort())
+    return request
+  }
+}
+
+test("the journal opens when the browser refuses its storage for a moment", async ({ page }) => {
+  await page.addInitScript(refuseStorage, 2)
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Your log" })).toBeVisible()
+})
+
+test("a journal that can't open says nothing was erased", async ({ page }) => {
+  await page.addInitScript(refuseStorage, 1000)
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Your journal didn’t open" })).toBeVisible()
+  await page.screenshot({ path: evidence("journal-did-not-open") })
+})
+
 test("two tabs show each other's entries", async ({ browser }) => {
   const context = await browser.newContext()
   const first = await openWeb(context)
@@ -104,6 +128,35 @@ test("a delete on one device wins over an older edit on both", async ({ browser 
     await expect(laptop.entry("Kept")).toBeVisible({ timeout: 20_000 })
     await expect(laptop.entry("Logged by mistake")).toHaveCount(0)
     await expect(phone.entry("Logged by mistake")).toHaveCount(0)
+    expect(await phone.text()).toBe(await laptop.text())
+  } finally {
+    await server.dispose()
+  }
+})
+
+test("a bullet asks to be checked again when the other device edits its entry", async ({
+  browser,
+}) => {
+  const server = new SyncServer()
+  const bullet = "o ran the battalion range; 240 Soldiers qualified"
+  try {
+    await server.start()
+    const phone = await openWeb(await browser.newContext())
+    const laptop = await openWeb(await browser.newContext())
+    await phone.log("Ran the battalion range", "240 Soldiers qualified")
+    await laptop.join(await phone.code())
+    await expect(laptop.entry("Ran the battalion range")).toBeVisible()
+
+    await server.stop()
+    await laptop.change("Ran the battalion range", "What came of it?", "204 Soldiers qualified")
+    await phone.tab("Bullets")
+    await phone.writeBullet("Ran the battalion range", bullet, "Leads")
+    await expect(phone.entry(bullet)).not.toContainText("Check again")
+
+    await server.start()
+    await laptop.tab("Bullets")
+    for (const device of [phone, laptop])
+      await expect(device.entry(bullet)).toContainText("Check again", { timeout: 20_000 })
     expect(await phone.text()).toBe(await laptop.text())
   } finally {
     await server.dispose()
