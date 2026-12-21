@@ -23,5 +23,6 @@
     }
   },
   "ignoreDependencies": ["oxlint", "oxlint-tsgolint", "@capacitor/cli"],
-  "ignoreBinaries": ["wrangler"]
+  "ignoreBinaries": ["wrangler"],
+  "ignore": ["old/**"]
 }

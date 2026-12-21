@@ -1,0 +1,18 @@
+# Robert approves every change to these, even when automatic merging is on.
+/.github/ @waffleflopper
+/.githooks/ @waffleflopper
+/AGENTS.md @waffleflopper
+/rules/ @waffleflopper
+/scripts/ @waffleflopper
+/package.json @waffleflopper
+/pnpm-lock.yaml @waffleflopper
+/pnpm-workspace.yaml @waffleflopper
+/.oxlintrc.json @waffleflopper
+/.dependency-cruiser.cjs @waffleflopper
+/knip.json @waffleflopper
+/tsconfig*.json @waffleflopper
+/apps/*/tsconfig.json @waffleflopper
+/vitest.config.ts @waffleflopper
+/playwright*.config.ts @waffleflopper
+/packages/sync/ @waffleflopper
+/apps/server/ @waffleflopper

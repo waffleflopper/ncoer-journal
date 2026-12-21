@@ -79,6 +79,8 @@ test("two tabs show each other's entries", async ({ browser }) => {
   const second = await openWeb(context)
   await first.log("Logged in the first tab")
   await expect(second.entry("Logged in the first tab")).toBeVisible()
+  await second.log("Logged later")
+  await expect(first.page.getByRole("listitem").first()).toContainText("Logged later")
   await second.change("Logged in the first tab", "What came of it?", "Seen in both")
   await expect(first.entry("Seen in both")).toBeVisible()
   await first.remove("Logged in the first tab")

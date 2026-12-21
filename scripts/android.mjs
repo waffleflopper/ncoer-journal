@@ -2,11 +2,11 @@ import { execFileSync, spawn } from "node:child_process"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
-const sdk = join(homedir(), "Android/Sdk")
+const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk")
 const env = {
   ...process.env,
   ANDROID_HOME: sdk,
-  JAVA_HOME: join(homedir(), "Android/jdk-21"),
+  JAVA_HOME: process.env.JAVA_HOME ?? join(homedir(), "Android/jdk-21"),
   VITE_SYNC_URL: "ws://127.0.0.1:46787",
   PATH: `${join(sdk, "platform-tools")}:${process.env.PATH}`,
 }
@@ -17,9 +17,26 @@ run("pnpm", ["build"])
 run("pnpm", ["exec", "cap", "sync", "android"], { cwd: "apps/mobile" })
 run("./gradlew", ["assembleDebug", "--no-daemon", "-q"], { cwd: "apps/mobile/android" })
 
-const avd = process.argv[2] ?? "ncoer-new"
+const avd = "ncoer-new"
+const emulatorPath = join(sdk, "emulator/emulator")
+const phones = execFileSync(emulatorPath, ["-list-avds"], { encoding: "utf8", env })
+if (!phones.split("\n").includes(avd))
+  run(
+    join(sdk, "cmdline-tools/latest/bin/avdmanager"),
+    [
+      "create",
+      "avd",
+      "-n",
+      avd,
+      "-k",
+      "system-images;android-37.0;google_apis;x86_64",
+      "-d",
+      "pixel_7",
+    ],
+    { input: "no\n", stdio: ["pipe", "inherit", "inherit"] },
+  )
 const emulator = spawn(
-  join(sdk, "emulator/emulator"),
+  emulatorPath,
   ["-avd", avd, "-no-window", "-no-audio", "-no-boot-anim", "-no-metrics", "-no-snapshot-save"],
   { env, stdio: "ignore" },
 )

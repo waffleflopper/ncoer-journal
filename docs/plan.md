@@ -1,0 +1,27 @@
+# Plan
+
+1. **Trial.** Done. One screen on the website, desktop and Android with encrypted offline sync.
+2. **Foundation.** Done here, but the GitHub checks have never run, because nothing has been pushed.
+3. **Rebuild every screen**, then delete `old/`. Journals saved by the old app must open.
+   - Bullets: write a small model first that proves an unchecked or outdated bullet can't be shared, even when two devices disagree.
+   - Open the website with no connection.
+   - Keep a half-written entry when its sheet closes.
+4. **Go online**: login, sync, and a limit on Claude use per person.
+5. **Release** the desktop and phone apps. Then automatic merging, when Robert turns it on.
+
+## Before going online
+
+- Decide whether notes that may name Soldiers can sit on a commercial server, even encrypted.
+- Store the device code somewhere safer than browser storage. It works like a password.
+- An open app keeps its sync connection, and Cloudflare bills for that time. Measure it or let connections sleep.
+- "Connected" means the socket is open. It should mean the server answered.
+- Android may copy the journal into the owner's Google backup. Decide whether to allow it.
+- Settle the app id `com.ncoerjournal.app`. It can't change after the first store release.
+
+## Automatic merging
+
+Off until Robert turns it on. It then needs passing checks, evidence, and a review by a separate agent under its own GitHub account. The paths in `.github/CODEOWNERS` always need Robert, as do login, billing, deleting data and what Claude is told. Store releases always need Robert.
+
+## Device limits
+
+Sync needs Ed25519 in the browser: Chrome 137, Firefox 129 or Safari 17. Older devices still save entries and say they can't sync.

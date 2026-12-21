@@ -17,9 +17,12 @@ export const Accomplishment = Schema.Struct({
 })
 export type Accomplishment = typeof Accomplishment.Type
 
-const newest = Order.combine(
-  Order.flip(Order.mapInput(Order.String, (row: Accomplishment) => row.date)),
-  Order.mapInput(Order.String, (row: Accomplishment) => row.id),
+// WHY: Ids start with the time they were made, so within a day the last one logged comes first.
+const newest = Order.flip(
+  Order.combine(
+    Order.mapInput(Order.String, (row: Accomplishment) => row.date),
+    Order.mapInput(Order.String, (row: Accomplishment) => row.id),
+  ),
 )
 
 export const newestFirst = (rows: Iterable<Accomplishment>): ReadonlyArray<Accomplishment> =>

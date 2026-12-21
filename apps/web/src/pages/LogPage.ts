@@ -65,7 +65,7 @@ export class SaveChange extends Command.Service<SaveChange>()("log/SaveChange", 
       return ({ change }) =>
         Change.match(change, {
           Add: ({ notes }) =>
-            Effect.flatMap(random.uuidV4(), (id) =>
+            Effect.flatMap(random.uuidV7(), (id) =>
               accomplishments.add({ id: AccomplishmentId.make(id), ...notes }),
             ),
           Edit: ({ before, notes }) => accomplishments.edit(before, notes),

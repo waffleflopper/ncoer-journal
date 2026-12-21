@@ -19,8 +19,8 @@ describe("Accomplishment", () => {
   it("lists the newest first in the same order on every device", () => {
     const rows = [entry("b", "2026-11-02"), entry("a", "2026-11-02"), entry("c", "2026-12-01")]
     const ids = (list: typeof rows) => newestFirst(list).map(({ id }) => String(id))
-    assert.deepStrictEqual(ids(rows), ["c", "a", "b"])
-    assert.deepStrictEqual(ids(rows.toReversed()), ["c", "a", "b"])
+    assert.deepStrictEqual(ids(rows), ["c", "b", "a"])
+    assert.deepStrictEqual(ids(rows.toReversed()), ["c", "b", "a"])
   })
 
   it("shows whole recent months until there are enough entries", () => {
