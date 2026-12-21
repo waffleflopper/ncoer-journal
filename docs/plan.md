@@ -29,3 +29,5 @@ Off until Robert turns it on. It then needs passing checks, evidence, and a revi
 ## Device limits
 
 Sync needs Ed25519 in the browser: Chrome 137, Firefox 129 or Safari 17. Older devices still save entries and say they can't sync.
+
+The emulated phone has no status bar, so it can't show whether the app clears the top of the screen. Check that on a real phone.
