@@ -1,4 +1,9 @@
-import { Accomplishment, AccomplishmentId, AccomplishmentNotes } from "@ncoer/domain/Accomplishment"
+import {
+  Accomplishment,
+  AccomplishmentId,
+  AccomplishmentNotes,
+  logged,
+} from "@ncoer/domain/Accomplishment"
 import { Day, today } from "@ncoer/domain/Day"
 import { Accomplishments } from "@ncoer/sync/Accomplishments"
 import type { ConnectionState } from "@ncoer/sync/Connection"
@@ -66,7 +71,7 @@ export class SaveChange extends Command.Service<SaveChange>()("log/SaveChange", 
         Change.match(change, {
           Add: ({ notes }) =>
             Effect.flatMap(random.uuidV7(), (id) =>
-              accomplishments.add({ id: AccomplishmentId.make(id), ...notes }),
+              accomplishments.add(logged(AccomplishmentId.make(id), notes)),
             ),
           Edit: ({ before, notes }) => accomplishments.edit(before, notes),
           Remove: ({ id }) => accomplishments.remove(id),

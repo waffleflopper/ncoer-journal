@@ -12,6 +12,7 @@ An Army NCO logs what they did in plain words. Claude turns it into NCOER bullet
 
 ## Where code goes
 
+- `models`: proofs of rules that must never break. Change the model before the code it covers.
 - `packages/domain`: app rules as plain functions and Schemas. Knows nothing about screens or storage.
 - `packages/sync`: saved data, encryption and sync.
 - `packages/ui`: shared components. The only place that decides colors, sizes and spacing.

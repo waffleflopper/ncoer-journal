@@ -1,4 +1,5 @@
-import { Order, Schema } from "effect"
+import { Effect, Order, Schema } from "effect"
+import { Checked, Suggestion } from "./Bullet.ts"
 import { Day } from "./Day.ts"
 
 export const AccomplishmentId = Schema.String.pipe(Schema.brand("AccomplishmentId"))
@@ -14,8 +15,19 @@ export type AccomplishmentNotes = typeof AccomplishmentNotes.Type
 export const Accomplishment = Schema.Struct({
   id: AccomplishmentId,
   ...AccomplishmentNotes.fields,
+  suggestion: Schema.NullOr(Suggestion).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  checked: Schema.NullOr(Checked).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  starred: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 })
 export type Accomplishment = typeof Accomplishment.Type
+
+export const logged = (id: AccomplishmentId, notes: AccomplishmentNotes): Accomplishment => ({
+  id,
+  ...notes,
+  suggestion: null,
+  checked: null,
+  starred: false,
+})
 
 // WHY: Ids start with the time they were made, so within a day the last one logged comes first.
 const newest = Order.flip(

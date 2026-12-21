@@ -24,6 +24,7 @@ const checks = await Promise.all([
   run("unused code", "pnpm unused"),
   run("format", "pnpm format:check"),
   run("tests", "pnpm test"),
+  run("bullet safety proof", "pnpm models"),
   run("build", "VITE_SYNC_URL=ws://127.0.0.1:46787 pnpm build"),
 ])
 const passed = checks.every(Boolean) && (await run("real devices", "pnpm e2e"))

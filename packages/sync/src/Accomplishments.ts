@@ -5,6 +5,7 @@ import {
   changedNotes,
   newestFirst,
 } from "@ncoer/domain/Accomplishment"
+import type { Suggestion, Wording } from "@ncoer/domain/Bullet"
 import { Context, Effect, Layer, PubSub, Ref, Stream, SubscriptionRef } from "effect"
 import { EventJournal, EventLog, EventRow } from "effect/eventlog"
 import { AccomplishmentRow, JournalEvents, JournalSchema } from "./Events.ts"
@@ -65,12 +66,14 @@ const Handlers = EventLog.group(JournalEvents, (handlers) =>
   }),
 )
 
+export const rebuild = EventLog.EventLog.use((log) => log.replay()).pipe(
+  Effect.provideService(StartEmpty, true),
+)
+
 const layerRows = Layer.effectDiscard(
   Effect.gen(function* () {
     const { externalChanges } = yield* EventJournal.EventJournal
-    const log = yield* EventLog.EventLog
     const otherTabs = externalChanges === undefined ? undefined : yield* externalChanges
-    const rebuild = log.replay().pipe(Effect.provideService(StartEmpty, true))
     yield* rebuild
     if (otherTabs === undefined) return
     yield* PubSub.takeAll(otherTabs).pipe(
@@ -103,6 +106,18 @@ export class Accomplishments extends Context.Service<
       after: AccomplishmentNotes,
     ) => Effect.Effect<void, EventJournal.EventJournalError>
     readonly remove: (id: AccomplishmentId) => Effect.Effect<void, EventJournal.EventJournalError>
+    readonly suggest: (
+      id: AccomplishmentId,
+      suggestion: Suggestion | null,
+    ) => Effect.Effect<void, EventJournal.EventJournalError>
+    readonly check: (
+      asShown: Accomplishment,
+      wording: Wording,
+    ) => Effect.Effect<void, EventJournal.EventJournalError>
+    readonly star: (
+      id: AccomplishmentId,
+      starred: boolean,
+    ) => Effect.Effect<void, EventJournal.EventJournalError>
   }
 >()("ncoer/sync/Accomplishments") {
   static readonly layer = Layer.effect(
@@ -110,6 +125,8 @@ export class Accomplishments extends Context.Service<
     Effect.gen(function* () {
       const log = yield* EventLog.EventLog
       const { saved } = yield* AccomplishmentRows
+      const patch = (...change: Parameters<typeof AccomplishmentRow.patch>) =>
+        log.write({ schema: JournalSchema, ...AccomplishmentRow.patch(...change) })
       return Accomplishments.of({
         changes: SubscriptionRef.changes(saved).pipe(
           Stream.map((current) => newestFirst(current.values())),
@@ -117,11 +134,13 @@ export class Accomplishments extends Context.Service<
         add: (row) => log.write({ schema: JournalSchema, ...AccomplishmentRow.set(row) }),
         edit: (before, after) => {
           const changed = changedNotes(before, after)
-          return Object.keys(changed).length === 0
-            ? Effect.void
-            : log.write({ schema: JournalSchema, ...AccomplishmentRow.patch(before.id, changed) })
+          return Object.keys(changed).length === 0 ? Effect.void : patch(before.id, changed)
         },
         remove: (id) => log.write({ schema: JournalSchema, ...AccomplishmentRow.remove(id) }),
+        suggest: (id, suggestion) => patch(id, { suggestion }),
+        check: ({ id, what, impact }, wording) =>
+          patch(id, { checked: { ...wording, what, impact }, suggestion: null }),
+        star: (id, starred) => patch(id, { starred }),
       })
     }),
   )
