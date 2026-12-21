@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process"
-import { mkdirSync, openSync } from "node:fs"
+import { mkdirSync, openSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { setTimeout } from "node:timers/promises"
@@ -74,6 +74,15 @@ const booted = () => {
   }
 }
 
+const saveFromPhone = (file, args) => {
+  try {
+    const output = execFileSync(adb, args, { env, timeout: 20_000, maxBuffer: 64 * 1024 * 1024 })
+    writeFileSync(join("evidence", file), output)
+  } catch (error) {
+    console.error(`Could not save ${file}: ${error.message}`)
+  }
+}
+
 const boot = async () => {
   for (let second = 0; second < 300; second++) {
     if (booted()) return
@@ -87,6 +96,10 @@ try {
   await boot()
   run(adb, ["reverse", "tcp:46787", "tcp:46787"])
   run("pnpm", ["exec", "playwright", "test", "-c", "playwright.android.config.ts"])
+} catch (error) {
+  saveFromPhone("phone-failed.png", ["exec-out", "screencap", "-p"])
+  saveFromPhone("phone-failed.log", ["logcat", "-d"])
+  throw error
 } finally {
   emulator.kill("SIGTERM")
 }
