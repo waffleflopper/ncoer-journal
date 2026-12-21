@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process"
 import { mkdirSync, openSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { setTimeout } from "node:timers/promises"
 
 const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk")
@@ -22,24 +22,24 @@ const run = (command, args, options = {}) =>
 
 run("pnpm", ["build"])
 run("pnpm", ["exec", "cap", "sync", "android"], { cwd: "apps/mobile" })
-run("./gradlew", ["assembleDebug", "--no-daemon", "-q"], { cwd: "apps/mobile/android" })
+run(
+  "./gradlew",
+  ["assembleDebug", "--no-daemon", "-q", "-I", resolve("scripts/libraries.init.gradle")],
+  {
+    cwd: "apps/mobile/android",
+  },
+)
 
-const avd = "ncoer-new"
+// WHY: The ordinary Android 37 phone crashes on GitHub whenever something takes a picture of it.
+// This is the same Android, built by Google for automated tests.
+const image = "system-images;android-37.0;google_atd;x86_64"
+const avd = "ncoer-test-37"
 const emulatorPath = join(sdk, "emulator/emulator")
 const phones = execFileSync(emulatorPath, ["-list-avds"], { encoding: "utf8", env })
 if (!phones.split("\n").includes(avd))
   run(
     join(sdk, "cmdline-tools/latest/bin/avdmanager"),
-    [
-      "create",
-      "avd",
-      "-n",
-      avd,
-      "-k",
-      "system-images;android-37.0;google_apis;x86_64",
-      "-d",
-      "pixel_7",
-    ],
+    ["create", "avd", "-n", avd, "-k", image, "-d", "pixel_7"],
     { input: "no\n", stdio: ["pipe", "inherit", "inherit"] },
   )
 mkdirSync("evidence", { recursive: true })
