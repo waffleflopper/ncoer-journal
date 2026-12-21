@@ -31,17 +31,19 @@ const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
   log: fillLog,
   "log-add": async (journal) => {
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
+    await journal.opened()
     await journal.page.getByLabel("What did you do?").fill("Taught the new arrivals land nav")
   },
   "log-add-blank": async (journal) => {
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
+    await journal.opened()
     await journal.page.getByRole("button", { name: "Log it" }).click()
     await journal.page.getByText("Say what you did").waitFor()
   },
   "log-edit": async (journal) => {
     await fillLog(journal)
     await journal.entry("promotion board").getByRole("button").click()
-    await journal.sheet().waitFor()
+    await journal.opened()
   },
   "bullets-top": async (journal) => {
     await fillBullets(journal)
@@ -63,7 +65,7 @@ const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
     await fillLog(journal)
     await journal.tab("Bullets")
     await journal.entry("promotion board").getByRole("button").click()
-    await journal.sheet().waitFor()
+    await journal.opened()
   },
   "bullet-write": async (journal) => {
     await fillLog(journal)
@@ -88,6 +90,7 @@ const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
   },
   devices: async (journal) => {
     await journal.page.getByRole("button", { name: "Devices" }).click()
+    await journal.opened()
     await journal.page.getByLabel("This device’s code").waitFor()
   },
 }

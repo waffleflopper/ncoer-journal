@@ -37,7 +37,7 @@ test("the Android back button closes a sheet, keeps unsaved writing, then leaves
   try {
     const journal = await phone.open()
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
-    await journal.sheet().waitFor()
+    await journal.opened()
     await phone.screenshot(evidence("8-android-sheet"))
     await phone.back()
     await journal.settle()
