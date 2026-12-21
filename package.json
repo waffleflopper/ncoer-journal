@@ -17,12 +17,15 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
+    "models": "node scripts/models.mjs",
+    "quint": "quint",
     "build": "vite build --config apps/web/vite.config.ts && vite build --config apps/desktop/vite.config.ts && vite build --config apps/mobile/vite.config.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {
     "@effect/tsgo": "0.79.0",
     "@effect/vitest": "4.2.1",
+    "@informalsystems/quint": "0.35.0",
     "@playwright/test": "1.66.1",
     "@shadcn/lint": "0.2.5",
     "@types/node": "^26.6.12",

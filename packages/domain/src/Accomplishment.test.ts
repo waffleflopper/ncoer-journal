@@ -3,17 +3,14 @@ import {
   AccomplishmentId,
   byMonth,
   changedNotes,
+  logged,
   newestFirst,
   recentMonths,
 } from "./Accomplishment.ts"
 import { Day, dayNumber, isDay, monthName } from "./Day.ts"
 
-const entry = (id: string, date: string) => ({
-  id: AccomplishmentId.make(id),
-  what: id,
-  impact: "",
-  date: Day.make(date),
-})
+const entry = (id: string, date: string) =>
+  logged(AccomplishmentId.make(id), { what: id, impact: "", date: Day.make(date) })
 
 describe("Accomplishment", () => {
   it("lists the newest first in the same order on every device", () => {

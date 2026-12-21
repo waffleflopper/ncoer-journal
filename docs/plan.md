@@ -1,9 +1,9 @@
 # Plan
 
 1. **Trial.** Done. One screen on the website, desktop and Android with encrypted offline sync.
-2. **Foundation.** Done here, but the GitHub checks have never run, because nothing has been pushed.
+2. **Foundation.** Done. The checks also run on GitHub.
 3. **Rebuild every screen**, then delete `old/`. Journals saved by the old app must open.
-   - Bullets: write a small model first that proves an unchecked or outdated bullet can't be shared, even when two devices disagree.
+   - Bullets: the rule for what can be shared is done. `models/bullets.qnt` proves it for two devices that disagree. A device that hasn't synced yet can still share a bullet the other device has since outdated.
    - Open the website with no connection.
    - Keep a half-written entry when its sheet closes.
 4. **Go online**: login, sync, and a limit on Claude use per person.

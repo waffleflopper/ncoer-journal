@@ -9,3 +9,4 @@ allowBuilds:
   workerd: true
   sharp: false
   msgpackr-extract: false
+  protobufjs: false
