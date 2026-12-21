@@ -96,7 +96,7 @@ describe("JournalPage, in every order of taps and results", () => {
         ...bulletMoves,
         invariant: ({ pending }) => {
           for (const { command } of pending)
-            if (command.name === SaveChange.name)
+            if (command.name === SaveChange.key)
               assert.deepStrictEqual(command.args, {
                 change: { _tag: "Check", asShown: entry, wording },
               })
