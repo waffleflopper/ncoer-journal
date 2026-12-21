@@ -95,6 +95,8 @@ const boot = async () => {
 try {
   await boot()
   run(adb, ["reverse", "tcp:46787", "tcp:46787"])
+  // WHY: This phone draws nothing unless asked, so every picture of the app came out black.
+  run(adb, ["shell", "setprop", "debug.hwui.drawing_enabled", "1"])
   run("pnpm", ["exec", "playwright", "test", "-c", "playwright.android.config.ts"])
 } catch (error) {
   saveFromPhone("phone-failed.png", ["exec-out", "screencap", "-p"])

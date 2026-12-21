@@ -42,7 +42,9 @@ export class Phone {
   }
 
   async screenshot(path: string) {
-    await this.#device.screenshot({ path })
+    const picture = await this.#device.screenshot({ path })
+    // WHY: A blank picture of this phone is under 16 KB, and nobody notices one that passes.
+    if (picture.length < 30_000) throw new Error(`The picture is blank: ${path}`)
   }
 
   async close() {
