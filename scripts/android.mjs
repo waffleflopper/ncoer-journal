@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process"
 import { mkdirSync, openSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { setTimeout } from "node:timers/promises"
 
 const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk")
@@ -22,7 +22,13 @@ const run = (command, args, options = {}) =>
 
 run("pnpm", ["build"])
 run("pnpm", ["exec", "cap", "sync", "android"], { cwd: "apps/mobile" })
-run("./gradlew", ["assembleDebug", "--no-daemon", "-q"], { cwd: "apps/mobile/android" })
+run(
+  "./gradlew",
+  ["assembleDebug", "--no-daemon", "-q", "-I", resolve("scripts/libraries.init.gradle")],
+  {
+    cwd: "apps/mobile/android",
+  },
+)
 
 const avd = "ncoer-new"
 const emulatorPath = join(sdk, "emulator/emulator")
