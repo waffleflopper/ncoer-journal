@@ -12,8 +12,10 @@
   --color-amber: oklch(76.9% 0.188 70);
   --color-on-amber: oklch(14.7% 0.004 49);
   --color-amber-ink: light-dark(oklch(46% 0.13 55), oklch(80% 0.16 72));
+  --color-amber-wash: light-dark(oklch(95% 0.05 85), oklch(28% 0.045 70));
   --color-danger: light-dark(oklch(48% 0.19 27), oklch(76% 0.13 22));
   --color-top: light-dark(oklch(14.7% 0.004 49), oklch(12% 0.004 49));
+  --color-top-raised: light-dark(oklch(26% 0.006 56), oklch(23% 0.006 56));
   --color-on-top: oklch(95.2% 0.006 95);
   --color-on-top-soft: oklch(74% 0.01 73);
   --color-shade: oklch(0% 0 0 / 45%);
@@ -60,6 +62,12 @@
 @utility pb-safe {
   padding-bottom: calc(var(--safe-bottom) + --spacing(5));
 }
-@utility bottom-safe {
-  bottom: calc(var(--safe-bottom) + --spacing(5));
+@utility pb-bar {
+  padding-bottom: var(--safe-bottom);
+}
+@utility pb-past-bar {
+  padding-bottom: calc(var(--safe-bottom) + --spacing(28));
+}
+@utility scroll-mt-safe {
+  scroll-margin-top: var(--safe-top);
 }

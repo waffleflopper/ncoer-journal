@@ -11,7 +11,7 @@ export const Sheet = <M, R = never>(
     readonly title: string
     readonly open: boolean
     readonly onClose: M
-    readonly body: () => View.Content<M, R>
+    readonly body: () => View.Content<M, R> | false
   },
 ) =>
   Dialog(h, {

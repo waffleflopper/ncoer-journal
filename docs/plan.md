@@ -4,6 +4,7 @@
 2. **Foundation.** Done. The checks also run on GitHub.
 3. **Rebuild every screen**, then delete `old/`. Journals saved by the old app must open.
    - Bullets: the rule for what can be shared is done. `models/bullets.qnt` proves it for two devices that disagree. A device that hasn't synced yet can still share a bullet the other device has since outdated.
+   - Bullets: writing one by hand, checking it, choosing its block and starring it are done. Next is Claude's suggestions, then sharing. Every bullet uses the SSG to MSG form until setup is rebuilt.
    - Open the website with no connection.
    - Keep a half-written entry when its sheet closes.
 4. **Go online**: login, sync, and a limit on Claude use per person.

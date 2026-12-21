@@ -55,6 +55,24 @@ export class JournalScreen {
     await this.page.reload()
   }
 
+  async tab(name: "Log" | "Bullets") {
+    await this.page.getByRole("navigation").getByRole("button", { name }).click()
+  }
+
+  async startBullet(what: string) {
+    await this.entry(what).getByRole("button").first().click()
+    await this.page.getByRole("button", { name: "Write the bullet" }).click()
+  }
+
+  async writeBullet(what: string, text: string, block: string) {
+    await this.startBullet(what)
+    await this.page.getByLabel("NCOER bullet").fill(text)
+    await this.sheet().getByRole("button", { name: block }).click()
+    await this.page.getByRole("button", { name: "Use this bullet" }).click()
+    await this.settle()
+    await this.entry(text).waitFor()
+  }
+
   text() {
     return this.page.getByRole("main").innerText()
   }
