@@ -1,6 +1,11 @@
 // WHY: Maven Central often refuses GitHub's shared machines. Google keeps a copy of it.
-def copy = "https://maven-central.storage-download.googleapis.com/maven2/"
+def useCopy = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach {
+        if (it.url.host == "repo.maven.apache.org")
+            it.url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    }
+}
 beforeProject { project ->
-    project.buildscript.repositories { maven { url = copy } }
-    project.repositories { maven { url = copy } }
+    useCopy(project.buildscript.repositories)
+    useCopy(project.repositories)
 }
