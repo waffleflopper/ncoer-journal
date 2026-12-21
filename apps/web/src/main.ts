@@ -10,7 +10,9 @@ import { App } from "./App.ts"
 
 const layerPlatform = Layer.mergeAll(
   BrowserKeyValueStore.layerLocalStorage,
-  ConfigProvider.layer(ConfigProvider.fromUnknown({ SYNC_URL: import.meta.env["VITE_SYNC_URL"] })),
+  ConfigProvider.layer(
+    ConfigProvider.fromUnknown({ SERVER_URL: import.meta.env["VITE_SERVER_URL"] }),
+  ),
 )
 
 const Main = BrowserHost.mount(App, {}, document.body).pipe(Layer.provide(layerPlatform))

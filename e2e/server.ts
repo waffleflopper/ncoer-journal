@@ -1,7 +1,8 @@
 import { type ChildProcess, spawn } from "node:child_process"
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { FakeClaude } from "./claude.ts"
 
 const address = "http://127.0.0.1:46787"
 
@@ -21,9 +22,12 @@ const until = async (condition: () => Promise<boolean>) => {
 
 export class SyncServer {
   readonly storage = mkdtempSync(join(tmpdir(), "ncoer-sync-"))
+  readonly #logFile = join(import.meta.dirname, "../evidence/server.log")
   #process: ChildProcess | undefined
 
   async start() {
+    mkdirSync(join(import.meta.dirname, "../evidence"), { recursive: true })
+    const log = openSync(this.#logFile, "w")
     this.#process = spawn(
       "pnpm",
       [
@@ -33,11 +37,14 @@ export class SyncServer {
         "--persist-to",
         this.storage,
         "--show-interactive-dev-session=false",
+        "--var",
+        `ANTHROPIC_BASE_URL:${FakeClaude.address}`,
+        "ANTHROPIC_API_KEY:not-a-real-key",
       ],
       {
         cwd: join(import.meta.dirname, "../apps/server"),
         env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_HIDE_BANNER: "true" },
-        stdio: "ignore",
+        stdio: ["ignore", log, log],
         detached: true,
       },
     )
@@ -50,6 +57,10 @@ export class SyncServer {
     process.kill(-pid, "SIGTERM")
     this.#process = undefined
     await until(async () => !(await answers()))
+  }
+
+  log() {
+    return readFileSync(this.#logFile, "utf8")
   }
 
   storedBytes() {

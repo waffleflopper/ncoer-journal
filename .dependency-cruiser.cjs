@@ -17,7 +17,7 @@ module.exports = {
     only("domain-stands-alone", "^packages/domain/", "packages/domain/"),
     only("ui-knows-no-app", "^packages/ui/", "packages/ui/"),
     only("sync-reads-domain", "^packages/sync/", "packages/(sync|domain)/"),
-    only("server-stands-alone", "^apps/server/", "apps/server/"),
+    only("server-reads-domain", "^apps/server/", "(apps/server|packages/domain)/"),
     only("desktop-stands-alone", "^apps/desktop/", "apps/desktop/"),
     only("mobile-wraps-web", "^apps/mobile/", "apps/(mobile|web/src/main\\.ts)"),
     {

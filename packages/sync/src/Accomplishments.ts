@@ -5,7 +5,7 @@ import {
   changedNotes,
   newestFirst,
 } from "@ncoer/domain/Accomplishment"
-import type { Suggestion, Wording } from "@ncoer/domain/Bullet"
+import { sameBullet, suggestionFor, type Wording, type Written } from "@ncoer/domain/Bullet"
 import { Context, Effect, Layer, PubSub, Ref, Stream, SubscriptionRef } from "effect"
 import { EventJournal, EventLog, EventRow } from "effect/eventlog"
 import { AccomplishmentRow, JournalEvents, JournalSchema } from "./Events.ts"
@@ -107,8 +107,11 @@ export class Accomplishments extends Context.Service<
     ) => Effect.Effect<void, EventJournal.EventJournalError>
     readonly remove: (id: AccomplishmentId) => Effect.Effect<void, EventJournal.EventJournalError>
     readonly suggest: (
+      asked: Accomplishment,
+      written: Written,
+    ) => Effect.Effect<void, EventJournal.EventJournalError>
+    readonly dropSuggestion: (
       id: AccomplishmentId,
-      suggestion: Suggestion | null,
     ) => Effect.Effect<void, EventJournal.EventJournalError>
     readonly check: (
       asShown: Accomplishment,
@@ -137,7 +140,15 @@ export class Accomplishments extends Context.Service<
           return Object.keys(changed).length === 0 ? Effect.void : patch(before.id, changed)
         },
         remove: (id) => log.write({ schema: JournalSchema, ...AccomplishmentRow.remove(id) }),
-        suggest: (id, suggestion) => patch(id, { suggestion }),
+        // WHY: Claude can take a minute. What the NCO did to the bullet in that time wins.
+        suggest: (asked, written) =>
+          Effect.flatMap(SubscriptionRef.get(saved), (rows) => {
+            const now = rows.get(asked.id)
+            return now === undefined || !sameBullet(asked, now)
+              ? Effect.void
+              : patch(asked.id, { suggestion: suggestionFor(written, asked) })
+          }),
+        dropSuggestion: (id) => patch(id, { suggestion: null }),
         check: ({ id, what, impact }, wording) =>
           patch(id, { checked: { ...wording, what, impact }, suggestion: null }),
         star: (id, starred) => patch(id, { starred }),

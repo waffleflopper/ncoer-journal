@@ -1,13 +1,17 @@
 import { Accomplishment, AccomplishmentId } from "@ncoer/domain/Accomplishment"
 import { BlockId, blocks } from "@ncoer/domain/Block"
-import { stageOf, wordingOf } from "@ncoer/domain/Bullet"
+import { type Stage, stageOf, wordingOf } from "@ncoer/domain/Bullet"
+import { fitsClaude } from "@ncoer/domain/Writing"
+import { Button } from "@ncoer/ui/Button"
 import { cn } from "@ncoer/ui/cn"
 import { Icon } from "@ncoer/ui/Icon"
 import { Toggle } from "@ncoer/ui/Toggle"
 import { Option, Schema } from "effect"
 import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
-import { Star } from "lucide"
+import { Sparkles, Star } from "lucide"
+import { WritingProblem } from "#bullets/commands/AskClaude"
+import { ClaudeNote } from "#bullets/components/ClaudeNote"
 import { ListBullets } from "#bullets/queries/ListBullets"
 
 const BulletListMessage = UiSchema.TaggedEnum({
@@ -15,11 +19,15 @@ const BulletListMessage = UiSchema.TaggedEnum({
   ClickedStar: { id: AccomplishmentId, starred: Schema.Boolean },
   ClickedBlock: { block: BlockId },
   CompletedScroll: {},
+  ClickedWriteAll: { entries: Schema.NonEmptyArray(Accomplishment) },
+  ClickedStop: {},
 })
 
 const BulletListEvents = UiSchema.TaggedEnum({
   Opened: { entry: Accomplishment },
   Starred: { id: AccomplishmentId, starred: Schema.Boolean },
+  RequestedWriting: { entries: Schema.NonEmptyArray(Accomplishment) },
+  RequestedStop: {},
 })
 
 type H = Html.H<typeof BulletListMessage.Type>
@@ -59,6 +67,61 @@ const heading = (empty: number) => {
   return empty === 0 ? "Every block has a bullet" : `${empty} of 6 blocks still empty`
 }
 
+const count = (entries: number) => (entries === 1 ? "1 entry" : `${entries} entries`)
+const bullets = (written: number) => (written === 1 ? "1 bullet" : `${written} bullets`)
+
+const attention: Partial<Record<Stage, string>> = {
+  suggested: "Check this one",
+  changed: "Check again. You edited the entry.",
+}
+
+const writingPanel = (
+  h: H,
+  { waiting, problem }: Batch,
+  entries: ReadonlyArray<Accomplishment>,
+) => {
+  if (waiting > 0)
+    return h.section
+      .class(cn("grid gap-3 pt-7"))
+      .attr("role", "status")
+      .children(
+        h.h2.class(cn("font-head text-heading font-bold")).children(`Writing ${bullets(waiting)}`),
+        h.p("This can take a minute. You can keep using the app."),
+        Button(h, { variant: "plain", onPress: BulletListMessage.ClickedStop() }).children("Stop"),
+      )
+  const [first, ...rest] = entries.filter(
+    (entry) => stageOf(entry) === "unwritten" && fitsClaude(entry),
+  )
+  return (
+    first !== undefined &&
+    h.section.class(cn("grid gap-3 pt-7")).children(
+      Button(h, {
+        variant: "main",
+        class: cn("w-full"),
+        onPress: BulletListMessage.ClickedWriteAll({ entries: [first, ...rest] }),
+      }).children(Icon(h, Sparkles), `Write ${bullets(rest.length + 1)}`),
+      ClaudeNote(h, { problem, sends: `what you wrote in ${count(rest.length + 1)}` }),
+    )
+  )
+}
+
+const checkPanel = (h: H, entries: ReadonlyArray<Accomplishment>) => {
+  const toCheck = entries.filter((entry) => stageOf(entry) === "suggested")
+  const [first] = toCheck
+  return (
+    first !== undefined &&
+    h.section.class(cn("grid gap-3 pt-7")).children(
+      h.h2.class(cn("font-head text-heading font-bold")).children(`${toCheck.length} to check`),
+      h.p("Make sure each one is true before your rater sees it."),
+      Button(h, {
+        variant: "main",
+        class: cn("w-full"),
+        onPress: BulletListMessage.ClickedBullet({ entry: first }),
+      }).children(toCheck.length === 1 ? "Check it" : "Check the next one"),
+    )
+  )
+}
+
 const bulletRow = (h: H, entry: Accomplishment, text: string) =>
   h.li
     .key(entry.id)
@@ -70,10 +133,10 @@ const bulletRow = (h: H, entry: Accomplishment, text: string) =>
         .on("click", BulletListMessage.ClickedBullet({ entry }))
         .children(
           h.span.class(cn("wrap-anywhere")).children(text),
-          stageOf(entry) === "changed" &&
+          attention[stageOf(entry)] !== undefined &&
             h.span
               .class(cn("font-head font-semibold text-amber-ink"))
-              .children("Check again. You edited the entry."),
+              .children(attention[stageOf(entry)]),
         ),
       Toggle(h, {
         variant: "star",
@@ -84,8 +147,12 @@ const bulletRow = (h: H, entry: Accomplishment, text: string) =>
         .children(Icon(h, Star, { filled: entry.starred })),
     )
 
+const Batch = Schema.Struct({ waiting: Schema.Int, problem: Schema.NullOr(WritingProblem) })
+type Batch = typeof Batch.Type
+
 const BulletListNoDeps = Html.component({
   name: "BulletList",
+  props: Schema.Struct({ batch: Batch }),
   model: Schema.Struct({}),
   message: BulletListMessage,
   events: BulletListEvents,
@@ -100,6 +167,8 @@ const BulletListNoDeps = Html.component({
         HtmlCommand.scrollIntoView(sectionOf[block], () => BulletListMessage.CompletedScroll()),
       ),
     CompletedScroll: ($) => $.model,
+    ClickedWriteAll: ($, { entries }) => $.emit(BulletListEvents.RequestedWriting({ entries })),
+    ClickedStop: ($) => $.emit(BulletListEvents.RequestedStop()),
   },
   view: (h) => {
     if (h.queries.entries._tag !== "Success") return h.div()
@@ -145,6 +214,8 @@ const BulletListNoDeps = Html.component({
                 "Write what you did in plain words. Then come back here and turn it into a bullet.",
               ),
             ),
+        checkPanel(h, entries),
+        writingPanel(h, h.props.batch, entries),
         unwritten.length > 0 &&
           h.section.class(cn("pt-7")).children(
             h.h2

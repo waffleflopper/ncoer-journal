@@ -14,7 +14,7 @@ const env = {
   ANDROID_HOME: sdk,
   JAVA_HOME: process.env.JAVA_HOME ?? join(homedir(), "Android/jdk-21"),
   ANDROID_AVD_HOME: avdHome,
-  VITE_SYNC_URL: "ws://127.0.0.1:46787",
+  VITE_SERVER_URL: "http://127.0.0.1:46787",
   PATH: `${join(sdk, "platform-tools")}:${process.env.PATH}`,
 }
 const run = (command, args, options = {}) =>

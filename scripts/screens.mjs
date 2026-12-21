@@ -4,7 +4,7 @@ const [name] = process.argv.slice(2)
 const run = (command, args) =>
   spawnSync(command, args, {
     stdio: "inherit",
-    env: { ...process.env, VITE_SYNC_URL: "ws://127.0.0.1:46787" },
+    env: { ...process.env, VITE_SERVER_URL: "http://127.0.0.1:46787" },
   }).status ?? 1
 
 const built = run("pnpm", ["exec", "vite", "build", "--config", "apps/web/vite.config.ts"])

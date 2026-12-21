@@ -15,7 +15,10 @@ interface FieldOptions<M> {
 
 export const TextArea = <M>(
   h: Html.H<M>,
-  options: FieldOptions<M> & { readonly placeholder?: string | undefined },
+  options: FieldOptions<M> & {
+    readonly placeholder?: string | undefined
+    readonly maxLength?: number | undefined
+  },
 ) =>
   Field(h, {
     key: options.name,
@@ -25,7 +28,11 @@ export const TextArea = <M>(
         field.label(h.label.class(cn("font-head text-base font-semibold"))).children(options.label),
         field
           .control(h.textarea.class(cn(control, "field-sizing-content resize-none")))
-          .attrs({ rows: "3", placeholder: options.placeholder })
+          .attrs({
+            rows: "3",
+            placeholder: options.placeholder,
+            maxlength: options.maxLength?.toString(),
+          })
           .value(options.value)
           .on("input", ({ value }) => options.onUpdate(value)),
         field.error(h.p.class(cn("font-head text-label text-danger")))?.children(options.error),

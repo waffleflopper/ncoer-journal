@@ -57,7 +57,7 @@ const canSign = Effect.flatMap(Signature.Signature, (signature) =>
 
 export const layerSync = Layer.effectDiscard(
   Effect.gen(function* () {
-    const server = yield* Config.option(Config.String("SYNC_URL"))
+    const server = yield* Config.option(Config.String("SERVER_URL"))
     if (Option.isNone(server)) return
     const connection = yield* Connection
     if (!(yield* canSign)) {
@@ -66,8 +66,8 @@ export const layerSync = Layer.effectDiscard(
     }
     const { publicKey } = yield* EventLog.Identity
     yield* SubscriptionRef.set(connection, "offline")
-    yield* Layer.build(layerRemote(`${server.value}/sync/${encodeURIComponent(publicKey)}`)).pipe(
-      Effect.forkScoped,
-    )
+    yield* Layer.build(
+      layerRemote(`${server.value.replace(/^http/, "ws")}/sync/${encodeURIComponent(publicKey)}`),
+    ).pipe(Effect.forkScoped)
   }),
 )

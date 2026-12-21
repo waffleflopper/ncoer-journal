@@ -4,6 +4,8 @@ import { cn } from "./cn.ts"
 
 const variants = {
   chip: "min-h-12 rounded-lg border border-edge px-1.5 text-base aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page",
+  chipHinted:
+    "min-h-12 rounded-lg border border-dashed border-amber px-1.5 text-base aria-pressed:border-solid aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page",
   star: "size-12 shrink-0 text-soft aria-pressed:text-amber-ink",
 } as const
 

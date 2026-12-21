@@ -1,4 +1,5 @@
-import { type BlockId, blocks } from "@ncoer/domain/Block"
+import { type BlockId, blockName, blocks } from "@ncoer/domain/Block"
+import type { Written } from "@ncoer/domain/Bullet"
 import { cn } from "@ncoer/ui/cn"
 import { Toggle } from "@ncoer/ui/Toggle"
 import type { Html } from "effect/ui/html"
@@ -13,10 +14,14 @@ export const BlockPicker = <M>(
   options: {
     readonly value: BlockId | null
     readonly missing: boolean
+    readonly suggested: Pick<Written, "block" | "alsoFits" | "why"> | null
     readonly onPick: (block: BlockId) => M
   },
-) =>
-  h.div
+) => {
+  const { value, suggested } = options
+  const why = suggested !== null && suggested.block === value ? suggested.why : ""
+  const alsoFits = suggested === null || suggested.alsoFits === value ? null : suggested.alsoFits
+  return h.div
     .class(cn("grid gap-1.5"))
     .attrs({ role: "group", "aria-labelledby": "where-it-goes" })
     .children(
@@ -33,8 +38,8 @@ export const BlockPicker = <M>(
             h.div.class(cn("grid grid-cols-3 gap-2")).children(
               group.blocks.map(({ id, name }) =>
                 Toggle(h, {
-                  variant: "chip",
-                  pressed: options.value === id,
+                  variant: id === alsoFits ? "chipHinted" : "chip",
+                  pressed: value === id,
                   onToggle: () => options.onPick(id),
                 })
                   .key(id)
@@ -51,7 +56,12 @@ export const BlockPicker = <M>(
         : h.p
             .class(cn("text-label text-soft"))
             .children(
-              blocks.find(({ id }) => id === options.value)?.hint ??
-                "Pick the one it supports best.",
+              why ||
+                (blocks.find(({ id }) => id === value)?.hint ?? "Pick the one it supports best."),
             ),
+      alsoFits !== null &&
+        h.p
+          .class(cn("text-label text-soft"))
+          .children(`It could also go under ${blockName[alsoFits]}.`),
     )
+}
