@@ -6,6 +6,7 @@ const variants = {
   main: "min-h-12 rounded-lg bg-amber px-4.5 text-control text-on-amber",
   plain: "min-h-12 rounded-lg border border-edge px-4.5 text-control text-ink",
   link: "min-h-11 text-base text-amber-ink",
+  chip: "min-h-11 rounded-lg border border-edge px-3.5 text-base text-ink",
   danger: "min-h-11 text-base text-danger",
   onDark: "min-h-11 text-base text-on-top",
   add: "size-16 rounded-2xl bg-amber text-on-amber shadow-lg",

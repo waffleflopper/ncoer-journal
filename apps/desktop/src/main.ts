@@ -4,12 +4,12 @@ import { app, BrowserWindow, net, protocol, session } from "electron"
 
 const web = join(import.meta.dirname, "web")
 const origin = "app://journal"
-const syncServer = import.meta.env["VITE_SYNC_URL"] ?? ""
+const server = import.meta.env["VITE_SERVER_URL"] ?? ""
 
 const policy = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  `connect-src 'self' ${syncServer}`,
+  `connect-src 'self' ${server} ${server.replace(/^http/, "ws")}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

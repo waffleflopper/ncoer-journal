@@ -75,7 +75,7 @@ export class JournalScreen {
   async startBullet(what: string) {
     await this.entry(what).getByRole("button").first().click()
     await this.opened()
-    await this.page.getByRole("button", { name: "Write the bullet" }).click()
+    await this.page.getByRole("button", { name: "I’ll write it myself" }).click()
   }
 
   async writeBullet(what: string, text: string, block: string) {
@@ -85,6 +85,15 @@ export class JournalScreen {
     await this.page.getByRole("button", { name: "Use this bullet" }).click()
     await this.settle()
     await this.entry(text).waitFor()
+  }
+
+  async writeWithClaude(count: string) {
+    await this.page.getByRole("button", { name: `Write ${count}` }).click()
+  }
+
+  async checkNext() {
+    await this.page.getByRole("button", { name: /^Check (it|the next one)$/ }).click()
+    await this.opened()
   }
 
   text() {

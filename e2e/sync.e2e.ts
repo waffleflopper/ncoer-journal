@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { _electron, type BrowserContext, expect, test } from "@playwright/test"
 import { Schema } from "effect"
+import { FakeClaude } from "./claude.ts"
 import { JournalScreen } from "./journal.ts"
 import { SyncServer } from "./server.ts"
 
@@ -163,12 +164,74 @@ test("a bullet asks to be checked again when the other device edits its entry", 
   }
 })
 
+test("Claude writes bullets, the NCO checks them, and Stop stops waiting", async ({ page }) => {
+  const server = new SyncServer()
+  const claude = new FakeClaude()
+  const bullet = page.getByLabel("NCOER bullet")
+  try {
+    await claude.start()
+    await server.start()
+    await page.goto("/")
+    const journal = new JournalScreen(page)
+    for (const what of ["Ran range one", "Ran range two", "Ran range three"])
+      await journal.log(what)
+    await journal.tab("Bullets")
+    await journal.writeWithClaude("3 bullets")
+    await expect(page.getByRole("heading", { name: "3 to check" })).toBeVisible()
+    expect(claude.asked).toBe(1)
+
+    await journal.checkNext()
+    await expect(bullet).toHaveValue("o ran range three; written by Claude")
+    await journal.page.getByRole("button", { name: "Make it shorter" }).click()
+    await expect(bullet).toHaveValue("o shorter")
+    await journal.page.getByRole("button", { name: "Go back to the wording before" }).click()
+    await expect(bullet).toHaveValue("o ran range three; written by Claude")
+    await journal.page.getByRole("button", { name: "Use this bullet" }).click()
+    await journal.settle()
+    await expect(page.getByRole("heading", { name: "2 to check" })).toBeVisible()
+
+    await journal.checkNext()
+    await journal.page.getByRole("button", { name: "Don’t use this suggestion" }).click()
+    await journal.settle()
+    await page.reload()
+    await journal.tab("Bullets")
+    await expect(page.getByRole("heading", { name: "1 to check" })).toBeVisible()
+
+    claude.answering = false
+    await journal.writeWithClaude("1 bullet")
+    await expect.poll(() => claude.asked).toBe(3)
+    await page.getByRole("button", { name: "Stop" }).click()
+    await expect(page.getByRole("button", { name: "Write 1 bullet" })).toBeVisible()
+    expect(claude.asked).toBe(3)
+
+    await journal.entry("Ran range two").getByRole("button").click()
+    await journal.opened()
+    await page.getByRole("button", { name: "Write it for me" }).click()
+    await expect.poll(() => claude.asked).toBe(4)
+    await page.getByRole("button", { name: "Close" }).click()
+    await journal.settle()
+    await expect(page.getByRole("button", { name: "Write 1 bullet" })).toBeVisible()
+    expect(claude.asked).toBe(4)
+
+    await server.stop()
+    await journal.writeWithClaude("1 bullet")
+    await expect(page.getByRole("alert")).toContainText("You need a connection")
+    expect(server.log().toLowerCase()).toContain("/bullets")
+    expect(server.log().toLowerCase()).not.toContain("range")
+  } finally {
+    claude.stop()
+    await server.dispose()
+  }
+})
+
 test("the desktop app syncs with the website and keeps entries after a restart", async ({
   browser,
 }, info) => {
   const server = new SyncServer()
+  const claude = new FakeClaude()
   const userData = info.outputPath("desktop-data")
   try {
+    await claude.start()
     await server.start()
     const web = await openWeb(await browser.newContext())
     await web.log("Logged on the website")
@@ -178,6 +241,9 @@ test("the desktop app syncs with the website and keeps entries after a restart",
     await first.journal.log("Logged on the desktop")
     await expect(web.entry("Logged on the desktop")).toBeVisible()
     await first.journal.page.screenshot({ path: evidence("5-desktop") })
+    await first.journal.tab("Bullets")
+    await first.journal.writeWithClaude("2 bullets")
+    await expect(first.journal.page.getByRole("heading", { name: "2 to check" })).toBeVisible()
     await first.app.close()
 
     await server.stop()
@@ -185,6 +251,7 @@ test("the desktop app syncs with the website and keeps entries after a restart",
     await expect(second.journal.entry("Logged on the desktop")).toBeVisible()
     await second.app.close()
   } finally {
+    claude.stop()
     await server.dispose()
   }
 })

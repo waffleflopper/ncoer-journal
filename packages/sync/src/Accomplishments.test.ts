@@ -5,7 +5,7 @@ import {
   Accomplishment as AccomplishmentSchema,
   logged,
 } from "@ncoer/domain/Accomplishment"
-import { type Checked, shareable, type Suggestion } from "@ncoer/domain/Bullet"
+import { type Checked, shareable, stageOf, type Written } from "@ncoer/domain/Bullet"
 import { Day } from "@ncoer/domain/Day"
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
@@ -66,14 +66,12 @@ const Step = Schema.Union([
   Schema.TaggedStruct("SetClock", { to: Schema.Literals([1_000, 2_000, 3_000]) }),
 ])
 
-const suggested = (text: string, { what, impact }: Accomplishment): Suggestion => ({
+const written = (text: string): Written => ({
   text,
   block: "leads",
   alsoFits: null,
   why: "",
   missing: "",
-  what,
-  impact,
 })
 
 const key = ({ text, block, what, impact }: Checked) => [text, block, what, impact].join("|")
@@ -125,7 +123,7 @@ describe("two devices that disagree", () => {
               break
             }
             case "Suggest":
-              yield* accomplishments.suggest(id, suggested(step.text, now))
+              yield* accomplishments.suggest(screens[step.on], written(step.text))
               break
             case "Receive": {
               const entries = yield* devices[step.on === 0 ? 1 : 0].entries
@@ -142,6 +140,45 @@ describe("two devices that disagree", () => {
         assert.deepStrictEqual(yield* phone.entry, yield* laptop.entry)
       }),
     { arbitrary: { runs: 300 } },
+  )
+})
+
+describe("a suggestion that arrives late", () => {
+  const wording = { text: "o ran the range", block: "leads" } as const
+  const suggestAfter = (
+    meanwhile: (
+      device: Accomplishments["Service"],
+    ) => Effect.Effect<void, EventJournal.EventJournalError>,
+  ) =>
+    Effect.gen(function* () {
+      const { accomplishments, entry } = yield* makeDevice
+      yield* accomplishments.add(start)
+      yield* meanwhile(accomplishments)
+      yield* accomplishments.suggest(start, written("o led the range"))
+      return yield* Effect.option(entry)
+    })
+
+  it.effect("shows up when nothing else happened", () =>
+    Effect.gen(function* () {
+      const entry = yield* suggestAfter(() => Effect.void)
+      assert.deepStrictEqual(Option.map(entry, stageOf), Option.some("suggested" as const))
+    }),
+  )
+
+  it.effect("never covers a bullet the NCO checked in the meantime", () =>
+    Effect.gen(function* () {
+      const entry = yield* suggestAfter((device) => device.check(start, wording))
+      assert.deepStrictEqual(Option.flatMap(entry, shareable), Option.some(wording))
+    }),
+  )
+
+  it.effect("is left out when the NCO edited or deleted the entry", () =>
+    Effect.gen(function* () {
+      const edited = yield* suggestAfter((device) => device.edit(start, { ...start, what: "1" }))
+      assert.deepStrictEqual(Option.map(edited, stageOf), Option.some("unwritten" as const))
+      const deleted = yield* suggestAfter((device) => device.remove(id))
+      assert.isTrue(Option.isNone(deleted))
+    }),
   )
 })
 

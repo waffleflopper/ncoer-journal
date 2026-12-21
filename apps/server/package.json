@@ -6,7 +6,9 @@
     "dev": "wrangler dev"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
     "@effect/sql-sqlite-do": "4.2.1",
+    "@ncoer/domain": "workspace:*",
     "effect": "4.2.1"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Equal, Option, Schema } from "effect"
 import { BlockId } from "./Block.ts"
 import { strayNumbers } from "./numbers.ts"
 
@@ -7,14 +7,16 @@ export type Form = typeof Form.Type
 
 const NotesUsed = { what: Schema.String, impact: Schema.String }
 
-export const Suggestion = Schema.Struct({
+export const Written = Schema.Struct({
   text: Schema.String,
   block: BlockId,
   alsoFits: Schema.NullOr(BlockId),
   why: Schema.String,
   missing: Schema.String,
-  ...NotesUsed,
 })
+export type Written = typeof Written.Type
+
+export const Suggestion = Schema.Struct({ ...Written.fields, ...NotesUsed })
 export type Suggestion = typeof Suggestion.Type
 
 // WHY: The wording and the notes it was checked against are one value, so two devices that
@@ -38,6 +40,14 @@ const sameNotes = (a: Notes, b: Notes) => a.what === b.what && a.impact === b.im
 
 export const freshSuggestion = (entry: Bulleted): Option.Option<Suggestion> =>
   Option.filter(Option.fromNullOr(entry.suggestion), (suggestion) => sameNotes(suggestion, entry))
+
+export const suggestionFor = (
+  { text, block, alsoFits, why, missing }: Written,
+  { what, impact }: Notes,
+): Suggestion => ({ text, block, alsoFits, why, missing, what, impact })
+
+export const sameBullet = (a: Bulleted, b: Bulleted) =>
+  sameNotes(a, b) && Equal.equals(a.suggestion, b.suggestion) && Equal.equals(a.checked, b.checked)
 
 export type Stage = "unwritten" | "suggested" | "changed" | "ready"
 

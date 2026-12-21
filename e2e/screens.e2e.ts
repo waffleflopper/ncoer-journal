@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { expect, type Locator, test } from "@playwright/test"
+import { expect, type Locator, type Page, test } from "@playwright/test"
 import { JournalScreen } from "./journal.ts"
 
 const fillLog = async (journal: JournalScreen) => {
@@ -24,6 +24,37 @@ const fillBullets = async (journal: JournalScreen) => {
   )
   await journal.writeBullet("Counseled every", "o counseled 9 of 9 Soldiers on time", "Leads")
   await journal.entry("counseled 9").getByRole("button", { name: "Star this bullet" }).click()
+}
+
+const claudeSays = (page: Page, answer: "waits" | "busy" | ReadonlyArray<string>) =>
+  page.route("http://127.0.0.1:46787/bullets", async (route) => {
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers })
+    if (answer === "waits") return
+    if (answer === "busy")
+      return route.fulfill({ status: 503, headers, json: { _tag: "CannotWrite", reason: "busy" } })
+    const bullets = answer.map((text, index) => ({
+      text,
+      block: index === 0 ? "develops" : "leads",
+      alsoFits: index === 0 ? "leads" : null,
+      why: "You helped other Soldiers get better at their jobs.",
+      missing: index === 0 ? "How many of them were promoted?" : "",
+    }))
+    return route.fulfill({ status: 200, headers, json: { bullets } })
+  })
+
+const boardBullet = "o prepared 3 Soldiers for the promotion board"
+
+const askClaude = async (journal: JournalScreen, answer: Parameters<typeof claudeSays>[1]) => {
+  await claudeSays(journal.page, answer)
+  await fillLog(journal)
+  await journal.tab("Bullets")
+  await journal.writeWithClaude("2 bullets")
+}
+
+const openSuggestion = async (journal: JournalScreen) => {
+  await askClaude(journal, [boardBullet, rangeBullet])
+  await journal.checkNext()
 }
 
 const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
@@ -88,6 +119,33 @@ const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
     await journal.page.getByRole("button", { name: "Close" }).click()
     await journal.page.getByText("This bullet isn’t saved yet.").waitFor()
   },
+  "claude-writing": async (journal) => {
+    await askClaude(journal, "waits")
+    await journal.page.getByText("Writing 2 bullets").waitFor()
+  },
+  "claude-busy": async (journal) => {
+    await askClaude(journal, "busy")
+    await journal.page.getByRole("alert").waitFor()
+  },
+  "claude-to-check": async (journal) => {
+    await askClaude(journal, [boardBullet, rangeBullet])
+    await journal.page.getByRole("heading", { name: "2 to check" }).waitFor()
+  },
+  "claude-suggestion": openSuggestion,
+  "claude-rewrite": async (journal) => {
+    await openSuggestion(journal)
+    await journal.page.getByRole("button", { name: "Rewrite" }).scrollIntoViewIfNeeded()
+    await journal.page.getByLabel("Or say what to change").fill("Say it was the brigade board")
+  },
+  "claude-writing-one": async (journal) => {
+    await claudeSays(journal.page, "waits")
+    await fillLog(journal)
+    await journal.tab("Bullets")
+    await journal.entry("promotion board").getByRole("button").click()
+    await journal.opened()
+    await journal.page.getByRole("button", { name: "Write it for me" }).click()
+    await journal.page.getByText("Claude is writing.").waitFor()
+  },
   devices: async (journal) => {
     await journal.page.getByRole("button", { name: "Devices" }).click()
     await journal.opened()
@@ -112,7 +170,7 @@ const connectToNothing = () => {
   Object.defineProperty(globalThis, "WebSocket", { value: QuietSocket })
 }
 
-const stopMoving = async (element: Locator) => {
+const stopMoving = async (element: Locator, inView: Locator) => {
   let last = -1
   await expect
     .poll(async () => {
@@ -122,7 +180,7 @@ const stopMoving = async (element: Locator) => {
       return still
     })
     .toBe(true)
-  await expect(element.getByRole("heading")).toBeInViewport({ ratio: 1 })
+  await expect(inView).toBeInViewport({ ratio: 1 })
 }
 
 const looks = {
@@ -150,7 +208,13 @@ for (const [name, reach] of Object.entries(screens))
         await expect(journal.status()).toHaveText("Connected")
         await reach(journal)
         await page.evaluate(() => document.fonts.ready)
-        for (const sheet of await page.getByRole("dialog").all()) await stopMoving(sheet)
+        for (const sheet of await page.getByRole("dialog").all())
+          await stopMoving(
+            sheet,
+            name === "claude-rewrite"
+              ? sheet.getByRole("button", { name: "Rewrite" })
+              : sheet.getByRole("heading", { level: 2 }),
+          )
 
         mkdirSync(folder, { recursive: true })
         const picture = await page.screenshot({ path: `${file}.png` })

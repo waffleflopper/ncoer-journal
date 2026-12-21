@@ -5,9 +5,12 @@ import { EventLogServerEncrypted, SqlEventLogServerEncrypted } from "effect/even
 import { NetAddress } from "effect/net"
 import { RpcSerialization, RpcServer } from "effect/rpc"
 import { Socket, SocketServer } from "effect/socket"
+import { bulletsHandler } from "./bullets.ts"
 
 interface Env {
   readonly JOURNAL: DurableObjectNamespace<JournalSync>
+  readonly ANTHROPIC_API_KEY?: string
+  readonly ANTHROPIC_BASE_URL?: string
 }
 
 // WHY: Messages that arrive between accept() and the first listener are dropped, so accept last.
@@ -51,9 +54,19 @@ export class JournalSync extends DurableObject<Env> {
   }
 }
 
+let writeBullets: ReturnType<typeof bulletsHandler> | undefined
+
 export default {
   async fetch(request, env) {
-    const path = /^\/sync\/([^/]{1,200})$/.exec(new URL(request.url).pathname)
+    const { pathname } = new URL(request.url)
+    if (pathname === "/bullets") {
+      writeBullets ??= bulletsHandler({
+        apiKey: env.ANTHROPIC_API_KEY,
+        baseURL: env.ANTHROPIC_BASE_URL,
+      })
+      return writeBullets(request)
+    }
+    const path = /^\/sync\/([^/]{1,200})$/.exec(pathname)
     const publicKey = path?.[1]
     if (publicKey === undefined) return new Response("Not found", { status: 404 })
     if (request.headers.get("Upgrade") !== "websocket")
