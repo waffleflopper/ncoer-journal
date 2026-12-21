@@ -84,6 +84,7 @@ const connectionText: Record<ConnectionState, string> = {
   off: "Saved on this device",
   offline: "Offline. Saved on this device",
   online: "Connected",
+  unsupported: "Update your browser to sync",
 }
 
 export const LogPageNoDeps = Html.component({

@@ -1,4 +1,5 @@
 import { Layer } from "effect"
+import { SecureRandom, Signature } from "effect/crypto"
 import { EventJournal, EventLog, EventLogMessage } from "effect/eventlog"
 import { Accomplishments, layerJournalLog } from "./Accomplishments.ts"
 import { Connection, layerSync } from "./Connection.ts"
@@ -15,6 +16,7 @@ export const layerJournal = Layer.mergeAll(Accomplishments.layer, DeviceKey.laye
   Layer.provide([
     layerStore,
     layerIdentity,
+    Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
     Layer.succeed(EventLog.CurrentStoreId, EventLogMessage.StoreId.make("journal")),
   ]),
 )

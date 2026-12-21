@@ -1,0 +1,50 @@
+import { join } from "node:path"
+import { expect, test } from "@playwright/test"
+import { JournalScreen } from "./journal.ts"
+import { Phone } from "./phone.ts"
+import { SyncServer } from "./server.ts"
+
+const evidence = (name: string) => join(import.meta.dirname, "../evidence", `${name}.png`)
+
+test("the Android app keeps entries offline and syncs with the website", async ({ page }) => {
+  const server = new SyncServer()
+  const phone = await Phone.connect()
+  try {
+    const first = await phone.open()
+    await first.log("Logged on the phone with no signal")
+    await expect(first.status()).toHaveText("Offline. Saved on this device")
+
+    const reopened = await phone.open()
+    await expect(reopened.entry("Logged on the phone with no signal")).toBeVisible()
+    await phone.screenshot(evidence("6-android-offline"))
+
+    await server.start()
+    await page.goto("/")
+    const web = new JournalScreen(page)
+    await web.join(await reopened.code())
+    await expect(web.entry("Logged on the phone with no signal")).toBeVisible({ timeout: 20_000 })
+    await web.change("Logged on the phone with no signal", "What came of it?", "Seen on both")
+    await expect(reopened.entry("Seen on both")).toBeVisible()
+    await phone.screenshot(evidence("7-android-after-sync"))
+  } finally {
+    await phone.close()
+    await server.dispose()
+  }
+})
+
+test("the Android back button closes an open sheet and stays in the app", async () => {
+  const phone = await Phone.connect()
+  try {
+    const journal = await phone.open()
+    await journal.page.getByRole("button", { name: "Add to your journal" }).click()
+    await journal.sheet().waitFor()
+    await phone.screenshot(evidence("8-android-sheet"))
+    await phone.back()
+    await journal.settle()
+    expect(await phone.inFront()).toBe(true)
+    await phone.back()
+    await expect.poll(() => phone.inFront()).toBe(false)
+  } finally {
+    await phone.close()
+  }
+})

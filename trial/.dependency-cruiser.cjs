@@ -19,6 +19,7 @@ module.exports = {
     only("sync-reads-domain", "^packages/sync/", "packages/(sync|domain)/"),
     only("server-stands-alone", "^apps/server/", "apps/server/"),
     only("desktop-stands-alone", "^apps/desktop/", "apps/desktop/"),
+    only("mobile-wraps-web", "^apps/mobile/", "apps/(mobile|web/src/main\\.ts)"),
     {
       name: "queries-below-components",
       severity: "error",
@@ -40,7 +41,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "/dist/" },
+    exclude: { path: "/(dist|android)/" },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ["exports"],

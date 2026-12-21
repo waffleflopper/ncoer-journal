@@ -10,14 +10,19 @@ interface Env {
   readonly JOURNAL: DurableObjectNamespace<JournalSync>
 }
 
+// WHY: Messages that arrive between accept() and the first listener are dropped, so accept last.
+const accept = (ws: WebSocket) =>
+  Effect.sync(() => {
+    ws.accept()
+    return ws
+  })
+
 const layerSockets = (accepted: Queue.Dequeue<WebSocket>) =>
   Layer.succeed(SocketServer.SocketServer, {
     address: NetAddress.unixPathAddress("durable-object"),
     run: (handler) =>
       Queue.take(accepted).pipe(
-        Effect.flatMap((ws) =>
-          Socket.fromWebSocket(Effect.succeed(ws), { disableReconnects: true }),
-        ),
+        Effect.flatMap((ws) => Socket.fromWebSocket(accept(ws), { disableReconnects: true })),
         Effect.flatMap((socket) => Effect.forkChild(Effect.ignoreCause(handler(socket)))),
         Effect.forever,
       ),
@@ -41,7 +46,6 @@ export class JournalSync extends DurableObject<Env> {
   override async fetch(): Promise<Response> {
     await this.#runtime.context()
     const { 0: client, 1: server } = new WebSocketPair()
-    server.accept()
     Queue.offerUnsafe(this.#accepted, server)
     return new Response(null, { status: 101, webSocket: client })
   }

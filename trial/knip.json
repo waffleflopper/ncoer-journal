@@ -2,7 +2,7 @@
   "$schema": "./node_modules/knip/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "rules/*.mjs", "e2e/*.e2e.ts"],
+      "entry": ["scripts/*.mjs", "rules/*.mjs", "e2e/*.{e2e,android}.ts", "playwright.*.ts"],
       "project": ["**/*.{ts,mjs}"]
     },
     "packages/*": {
@@ -10,7 +10,6 @@
       "project": ["src/**"]
     },
     "apps/web": {
-      "entry": ["src/main.ts"],
       "project": ["src/**"]
     },
     "apps/server": {
@@ -18,8 +17,11 @@
     },
     "apps/desktop": {
       "project": ["src/**"]
+    },
+    "apps/mobile": {
+      "project": ["src/**"]
     }
   },
-  "ignoreDependencies": ["oxlint", "oxlint-tsgolint"],
+  "ignoreDependencies": ["oxlint", "oxlint-tsgolint", "@capacitor/cli"],
   "ignoreBinaries": ["wrangler"]
 }

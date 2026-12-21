@@ -5,6 +5,9 @@
   "imports": {
     "#*": "./src/*.ts"
   },
+  "exports": {
+    "./main": "./src/main.ts"
+  },
   "dependencies": {
     "@effect/platform-browser": "4.2.1",
     "@fontsource/barlow-condensed": "5.3.1",

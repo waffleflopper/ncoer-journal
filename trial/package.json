@@ -12,9 +12,10 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
-    "build": "vite build --config apps/web/vite.config.ts && vite build --config apps/desktop/vite.config.ts",
+    "build": "vite build --config apps/web/vite.config.ts && vite build --config apps/desktop/vite.config.ts && vite build --config apps/mobile/vite.config.ts",
     "e2e": "playwright test",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "android": "node scripts/android.mjs"
   },
   "devDependencies": {
     "@effect/tsgo": "0.79.0",
