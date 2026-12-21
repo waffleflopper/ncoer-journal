@@ -32,16 +32,30 @@ test("the Android app keeps entries offline and syncs with the website", async (
   }
 })
 
-test("the Android back button closes an open sheet and stays in the app", async () => {
+test("the Android back button closes a sheet, keeps unsaved writing, then leaves the app", async () => {
   const phone = await Phone.connect()
   try {
     const journal = await phone.open()
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
-    await journal.sheet().waitFor()
+    await journal.opened()
     await phone.screenshot(evidence("8-android-sheet"))
     await phone.back()
     await journal.settle()
     expect(await phone.inFront()).toBe(true)
+
+    await journal.log("Ran the battalion range", "240 Soldiers qualified")
+    await journal.tab("Bullets")
+    await journal.startBullet("Ran the battalion range")
+    await phone.back()
+    await journal.page.getByText("This bullet isn’t saved yet.").waitFor()
+    await phone.screenshot(evidence("9-android-unsaved-bullet"))
+    await phone.back()
+    await expect(journal.page.getByLabel("NCOER bullet")).toHaveValue(/battalion range/)
+    await journal.sheet().getByRole("button", { name: "Leads" }).click()
+    await journal.page.getByRole("button", { name: "Use this bullet" }).click()
+    await journal.settle()
+    await phone.screenshot(evidence("10-android-bullets"))
+
     await phone.back()
     await expect.poll(() => phone.inFront()).toBe(false)
   } finally {

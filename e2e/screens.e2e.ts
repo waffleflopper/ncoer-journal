@@ -8,25 +8,89 @@ const fillLog = async (journal: JournalScreen) => {
   await journal.log("Helped 3 Soldiers get ready for the promotion board")
 }
 
+const range = "Ran the M4 range as the safety"
+const rangeBullet = "o led the M4 range as safety for 42 Soldiers; 40 qualified first time"
+
+const fillBullets = async (journal: JournalScreen) => {
+  await fillLog(journal)
+  await journal.log("Rewrote the arms room SOP", "Passed the inspection with no findings")
+  await journal.log("Counseled every Soldier in the squad", "9 of 9 on time")
+  await journal.tab("Bullets")
+  await journal.writeBullet(range, rangeBullet, "Leads")
+  await journal.writeBullet(
+    "arms room SOP",
+    "o rewrote the arms room SOP; passed the inspection with no findings",
+    "Achieves",
+  )
+  await journal.writeBullet("Counseled every", "o counseled 9 of 9 Soldiers on time", "Leads")
+  await journal.entry("counseled 9").getByRole("button", { name: "Star this bullet" }).click()
+}
+
 const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
   "log-empty": async () => {},
   log: fillLog,
   "log-add": async (journal) => {
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
+    await journal.opened()
     await journal.page.getByLabel("What did you do?").fill("Taught the new arrivals land nav")
   },
   "log-add-blank": async (journal) => {
     await journal.page.getByRole("button", { name: "Add to your journal" }).click()
+    await journal.opened()
     await journal.page.getByRole("button", { name: "Log it" }).click()
     await journal.page.getByText("Say what you did").waitFor()
   },
   "log-edit": async (journal) => {
     await fillLog(journal)
     await journal.entry("promotion board").getByRole("button").click()
-    await journal.sheet().waitFor()
+    await journal.opened()
+  },
+  "bullets-top": async (journal) => {
+    await fillBullets(journal)
+    await journal.tab("Log")
+    await journal.tab("Bullets")
+    await expect(journal.page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 })
+  },
+  "bullets-empty": (journal) => journal.tab("Bullets"),
+  bullets: fillBullets,
+  "bullets-changed": async (journal) => {
+    await fillBullets(journal)
+    await journal.tab("Log")
+    await journal.change(range, "What came of it?", "41 qualified the first day")
+    await journal.tab("Bullets")
+    await journal.page.getByRole("button", { name: "2 Leads" }).click()
+    await expect(journal.page.getByRole("heading", { name: "Leads" })).toBeInViewport()
+  },
+  "bullet-unwritten": async (journal) => {
+    await fillLog(journal)
+    await journal.tab("Bullets")
+    await journal.entry("promotion board").getByRole("button").click()
+    await journal.opened()
+  },
+  "bullet-write": async (journal) => {
+    await fillLog(journal)
+    await journal.tab("Bullets")
+    await journal.startBullet(range)
+    await journal.page.getByLabel("NCOER bullet").fill("led the M4 range; 45 Soldiers qualified")
+    await journal.sheet().getByRole("button", { name: "Leads" }).click()
+  },
+  "bullet-no-block": async (journal) => {
+    await fillLog(journal)
+    await journal.tab("Bullets")
+    await journal.startBullet(range)
+    await journal.page.getByRole("button", { name: "Use this bullet" }).click()
+    await journal.sheet().getByRole("alert").waitFor()
+  },
+  "bullet-leaving": async (journal) => {
+    await fillLog(journal)
+    await journal.tab("Bullets")
+    await journal.startBullet(range)
+    await journal.page.getByRole("button", { name: "Close" }).click()
+    await journal.page.getByText("This bullet isn’t saved yet.").waitFor()
   },
   devices: async (journal) => {
     await journal.page.getByRole("button", { name: "Devices" }).click()
+    await journal.opened()
     await journal.page.getByLabel("This device’s code").waitFor()
   },
 }
