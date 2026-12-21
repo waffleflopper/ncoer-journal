@@ -31,6 +31,23 @@ const screens: Record<string, (journal: JournalScreen) => Promise<void>> = {
   },
 }
 
+// WHY: It opens before anyone listens for "open", the worst moment a real server could pick.
+const connectToNothing = () => {
+  class QuietSocket extends EventTarget {
+    static readonly OPEN = 1
+    readyState = 0
+    override addEventListener(...listen: Parameters<EventTarget["addEventListener"]>) {
+      super.addEventListener(...listen)
+      if (listen[0] !== "close") return
+      this.readyState = QuietSocket.OPEN
+      this.dispatchEvent(new Event("open"))
+    }
+    send() {}
+    close() {}
+  }
+  Object.defineProperty(globalThis, "WebSocket", { value: QuietSocket })
+}
+
 const stopMoving = async (element: Locator) => {
   let last = -1
   await expect
@@ -62,7 +79,7 @@ for (const [name, reach] of Object.entries(screens))
         const crashes: Array<string> = []
         page.on("pageerror", (error) => crashes.push(String(error)))
 
-        await page.routeWebSocket(/\/sync\//, () => {})
+        await page.addInitScript(connectToNothing)
         await page.clock.install({ time: "2026-12-20T14:00:00" })
         await page.goto("/")
         const journal = new JournalScreen(page)

@@ -1,8 +1,8 @@
-import { BrowserSocket } from "@effect/platform-browser"
 import { Config, Context, Effect, Layer, Option, Schema, SubscriptionRef } from "effect"
 import { Signature } from "effect/crypto"
 import { EventLog, EventLogRemote } from "effect/eventlog"
 import { RpcClient, RpcSerialization } from "effect/rpc"
+import { Socket } from "effect/socket"
 
 export const ConnectionState = Schema.Literals(["off", "offline", "online", "unsupported"])
 export type ConnectionState = typeof ConnectionState.Type
@@ -22,13 +22,32 @@ const layerHooks = Layer.effect(
   })),
 )
 
+// WHY: Effect 4.2.1 pauses between checking for an open socket and listening for "open". One that
+// opens in that pause looked offline for ten seconds.
+class PatientWebSocket extends globalThis.WebSocket {
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    super.addEventListener(type, listener, options)
+    if (type === "open" && this.readyState === globalThis.WebSocket.OPEN)
+      this.dispatchEvent(new Event("open"))
+  }
+}
+
+const layerWebSocket = Layer.succeed(
+  Socket.WebSocketConstructor,
+  (url: string) => new PatientWebSocket(url),
+)
+
 const layerRemote = (url: string) =>
   EventLogRemote.layerEncrypted.pipe(
     Layer.provide(RpcClient.layerProtocolSocket({ retryTransientErrors: true })),
     Layer.provide([
       layerHooks,
       RpcSerialization.layerSchemaBinary(),
-      BrowserSocket.layerWebSocket(url),
+      Socket.layerWebSocket(url).pipe(Layer.provide(layerWebSocket)),
     ]),
   )
 

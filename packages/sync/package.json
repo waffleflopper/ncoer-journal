@@ -6,7 +6,6 @@
     "./*": "./src/*.ts"
   },
   "dependencies": {
-    "@effect/platform-browser": "4.2.1",
     "@ncoer/domain": "workspace:*",
     "effect": "4.2.1"
   }

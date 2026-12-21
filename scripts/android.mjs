@@ -1,12 +1,19 @@
 import { execFileSync, spawn } from "node:child_process"
+import { mkdirSync, openSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { setTimeout } from "node:timers/promises"
 
 const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk")
+// WHY: Without this, Google's two tools can disagree about where phones are kept.
+const avdHome = process.env.ANDROID_AVD_HOME ?? join(homedir(), ".android/avd")
+mkdirSync(avdHome, { recursive: true })
+const adb = join(sdk, "platform-tools/adb")
 const env = {
   ...process.env,
   ANDROID_HOME: sdk,
   JAVA_HOME: process.env.JAVA_HOME ?? join(homedir(), "Android/jdk-21"),
+  ANDROID_AVD_HOME: avdHome,
   VITE_SYNC_URL: "ws://127.0.0.1:46787",
   PATH: `${join(sdk, "platform-tools")}:${process.env.PATH}`,
 }
@@ -35,18 +42,50 @@ if (!phones.split("\n").includes(avd))
     ],
     { input: "no\n", stdio: ["pipe", "inherit", "inherit"] },
   )
+mkdirSync("evidence", { recursive: true })
+const log = openSync("evidence/emulator.log", "w")
 const emulator = spawn(
   emulatorPath,
-  ["-avd", avd, "-no-window", "-no-audio", "-no-boot-anim", "-no-metrics", "-no-snapshot-save"],
-  { env, stdio: "ignore" },
+  [
+    "-avd",
+    avd,
+    "-no-window",
+    "-no-audio",
+    "-no-boot-anim",
+    "-no-metrics",
+    "-no-snapshot-save",
+    "-gpu",
+    "swiftshader",
+  ],
+  { env, stdio: ["ignore", log, log] },
 )
+
+const booted = () => {
+  try {
+    const answer = execFileSync(adb, ["shell", "getprop", "sys.boot_completed"], {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5_000,
+    })
+    return answer.trim() === "1"
+  } catch {
+    return false
+  }
+}
+
+const boot = async () => {
+  for (let second = 0; second < 300; second++) {
+    if (booted()) return
+    if (emulator.exitCode !== null) break
+    await setTimeout(1_000)
+  }
+  throw new Error("The emulated phone did not start. See evidence/emulator.log.")
+}
+
 try {
-  run("adb", [
-    "wait-for-device",
-    "shell",
-    'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done',
-  ])
-  run("adb", ["reverse", "tcp:46787", "tcp:46787"])
+  await boot()
+  run(adb, ["reverse", "tcp:46787", "tcp:46787"])
   run("pnpm", ["exec", "playwright", "test", "-c", "playwright.android.config.ts"])
 } finally {
   emulator.kill("SIGTERM")
