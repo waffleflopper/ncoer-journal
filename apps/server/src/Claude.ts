@@ -42,7 +42,7 @@ export class Claude extends Context.Service<
           try: (signal) =>
             client.beta.messages.create(
               {
-                model: "claude-opus-5-5",
+                model: "claude-opus-5-6",
                 max_tokens: 16_000,
                 // WHY: If a safety filter wrongly declines a note, another Claude model answers.
                 betas: ["server-side-fallback-2026-07-01"],

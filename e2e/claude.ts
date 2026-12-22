@@ -49,7 +49,7 @@ export class FakeClaude {
           id: "msg_1",
           type: "message",
           role: "assistant",
-          model: "claude-opus-5-5",
+          model: "claude-opus-5-6",
           content: [{ type: "text", text: reply }],
           stop_reason: "end_turn",
           stop_sequence: null,

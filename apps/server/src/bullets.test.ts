@@ -27,7 +27,7 @@ const message = (reply: unknown, stop_reason = "end_turn") =>
     id: "msg_1",
     type: "message",
     role: "assistant",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     content: [{ type: "text", text: typeof reply === "string" ? reply : asJson(reply) }],
     stop_reason,
     stop_sequence: null,
@@ -86,7 +86,7 @@ describe("asking Claude for bullets", () => {
       },
     })
     const sent = fromJson((await asked[0]?.text()) ?? "")
-    assert.strictEqual(sent.model, "claude-opus-5-5")
+    assert.strictEqual(sent.model, "claude-opus-5-6")
     assert.strictEqual(sent.fallbacks, "default")
     assert.include(sent.system, "DA Form 2166-9-2")
     assert.deepStrictEqual(fromJson(sent.messages[0].content), [
