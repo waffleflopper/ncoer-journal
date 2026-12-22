@@ -1,0 +1,12 @@
+{
+  "name": "@ncoer/sync",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@ncoer/domain": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

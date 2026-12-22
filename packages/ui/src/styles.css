@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@source ".";
+
+@theme {
+  --color-*: initial;
+  --color-page: light-dark(oklch(98.5% 0.001 106.4), oklch(17.5% 0.005 49));
+  --color-raised: light-dark(oklch(100% 0 0), oklch(23% 0.006 56));
+  --color-ink: light-dark(oklch(14.7% 0.004 49), oklch(96% 0.003 106));
+  --color-soft: light-dark(oklch(44.4% 0.011 73.6), oklch(74% 0.01 56));
+  --color-line: light-dark(oklch(90% 0.004 49), oklch(30% 0.007 45));
+  --color-edge: light-dark(oklch(62% 0.01 60), oklch(58% 0.01 60));
+  --color-amber: oklch(76.9% 0.188 70);
+  --color-on-amber: oklch(14.7% 0.004 49);
+  --color-amber-ink: light-dark(oklch(46% 0.13 55), oklch(80% 0.16 72));
+  --color-amber-wash: light-dark(oklch(95% 0.05 85), oklch(28% 0.045 70));
+  --color-danger: light-dark(oklch(48% 0.19 27), oklch(76% 0.13 22));
+  --color-top: light-dark(oklch(14.7% 0.004 49), oklch(12% 0.004 49));
+  --color-top-raised: light-dark(oklch(26% 0.006 56), oklch(23% 0.006 56));
+  --color-on-top: oklch(95.2% 0.006 95);
+  --color-on-top-soft: oklch(74% 0.01 73);
+  --color-shade: oklch(0% 0 0 / 45%);
+
+  --font-head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Source Serif 4", Georgia, serif;
+
+  --text-*: initial;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.3;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.4;
+  --text-control: 1.1875rem;
+  --text-control--line-height: 1.1;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.1;
+  --text-title: 2.125rem;
+  --text-title--line-height: 1;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    @apply bg-page font-body text-base text-ink;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+}
+
+@utility pt-safe {
+  padding-top: calc(var(--safe-top) + --spacing(3));
+}
+@utility pb-safe {
+  padding-bottom: calc(var(--safe-bottom) + --spacing(5));
+}
+@utility pb-bar {
+  padding-bottom: var(--safe-bottom);
+}
+@utility pb-past-bar {
+  padding-bottom: calc(var(--safe-bottom) + --spacing(28));
+}
+@utility scroll-mt-safe {
+  scroll-margin-top: var(--safe-top);
+}

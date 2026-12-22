@@ -1,16 +1,5 @@
 {
-	"compilerOptions": {
-		"target": "ES2022",
-		"module": "ESNext",
-		"moduleResolution": "bundler",
-		"lib": ["ES2023", "DOM", "DOM.Iterable"],
-		"types": ["vite/client", "svelte", "node"],
-		"strict": true,
-		"noUncheckedIndexedAccess": true,
-		"verbatimModuleSyntax": true,
-		"isolatedModules": true,
-		"skipLibCheck": true,
-		"noEmit": true
-	},
-	"include": ["src", "server", "vite.config.ts", "capacitor.config.ts"]
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["vite/client", "node"] },
+  "include": ["packages", "apps/web", "apps/desktop", "apps/mobile", "e2e", "*.ts"]
 }

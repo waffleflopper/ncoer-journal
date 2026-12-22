@@ -1,0 +1,12 @@
+{
+  "appId": "com.ncoerjournal.app",
+  "appName": "NCOER Journal",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

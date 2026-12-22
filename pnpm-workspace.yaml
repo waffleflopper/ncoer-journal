@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+  - apps/*
+savePrefix: ""
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+  esbuild: true
+  workerd: true
+  sharp: false
+  msgpackr-extract: false
+  protobufjs: false
